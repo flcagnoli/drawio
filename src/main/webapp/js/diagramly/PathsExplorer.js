@@ -16,8 +16,8 @@ function PathsExplorer(srouceGraph, onClose) {
 	this.statPathMaps = null;
 	this.statLabelMaps = null;
 
-	this.maxDepth = 40;
-	this.maxVisited = 1;
+	this.maxDepth = 30;
+	this.maxVisited = 3;
 	this.duration = 1;
 	this.speed = 0.6;
 
@@ -1115,28 +1115,35 @@ PathsExplorer.prototype.animateRoutePathArrays = function (svgElement, routePath
  * Create a shortest and longest route paths from edges
 */
 PathsExplorer.prototype.createRoutePathArrays = function (pathArrays) {
-	const edges = pathArrays.edges;
+	const edgePaths = this.getEdgePaths(pathArrays);
 
-	var shortestRoutes = [edges[0]];
-	var shortestRouteLength = edges[0].length;
+	console.log(edgePaths);
+	console.log(pathArrays.edges);
 
-	var longestRoutes = [edges[0]];
-	var longestRouteLength = edges[0].length;
+	console.log(this.getPathLengths(edgePaths));
+	console.log(this.getPathLengths(pathArrays.edges));
 
-	for (var index = 1; index < edges.length; index++) {
-		const array = edges[index];
-		if (array.length < shortestRouteLength) {
-			shortestRoutes = [array];
-			shortestRouteLength = array.length;
-		} else if (array.length == shortestRouteLength) {
-			shortestRoutes.push(array);
+	var shortestRoutes = [edgePaths[0]];
+	var shortestRouteLength = edgePaths[0].length;
+
+	var longestRoutes = [edgePaths[0]];
+	var longestRouteLength = edgePaths[0].length;
+
+	for (var index = 1; index < edgePaths.length; index++) {
+		const edgePath = edgePaths[index];
+
+		if (edgePath.length < shortestRouteLength) {
+			shortestRoutes = [edgePath];
+			shortestRouteLength = edgePath.length;
+		} else if (edgePath.length == shortestRouteLength) {
+			shortestRoutes.push(edgePath);
 		}
 
-		if (array.length > longestRouteLength) {
-			longestRoutes = [array];
-			longestRouteLength = array.length
-		} else if (array.length == longestRouteLength) {
-			longestRoutes.push(array);
+		if (edgePath.length > longestRouteLength) {
+			longestRoutes = [edgePath];
+			longestRouteLength = edgePath.length
+		} else if (edgePath.length == longestRouteLength) {
+			longestRoutes.push(edgePath);
 		}
 	}
 
@@ -1153,6 +1160,35 @@ PathsExplorer.prototype.createRoutePathArrays = function (pathArrays) {
 
 	return { 'shortests': shortestRoutePaths, 'longests': longestRoutePaths };
 };
+
+/**
+ * Get edge paths, exclude the last nulls
+*/
+PathsExplorer.prototype.getEdgePaths = function (pathsArrays) {
+	const edgePaths = [];
+	for (let index = 0; index < pathsArrays.arrays.length; index++) {
+		const path = pathsArrays.arrays[index];
+		
+		const edgePath = [];
+		for (let pathIndex = 0; pathIndex < path.length; pathIndex++) {
+			const edge = path[pathIndex].edge;
+			if (edge !== undefined && edge !== null) {
+				edgePath.push(edge);
+			}
+		}
+		edgePaths.push(edgePath);
+	}
+	return edgePaths;
+}
+
+PathsExplorer.prototype.getPathLengths = function (paths) {
+	const pathLengths = [];
+	for (let index = 0; index < paths.length; index++) {
+		const path = paths[index];
+		pathLengths.push(path.length);
+	}
+	return pathLengths;
+}
 
 /**
  * Create a linear route path form a arrays. Supports path arrays, node arrays, or edge arrays.
@@ -1439,8 +1475,8 @@ PathsExplorer.prototype.createStatPathMaps = function (pathArrays) {
 PathsExplorer.prototype.createStatLabelMaps = function (statPathMap) {
 	const vistsStatLabelMaps = this.createStatLabelMap(statPathMap.visits, '#', 'visits');
 	const cycleStatLabelMaps = this.createStatLabelMap(statPathMap.cycles, '\u21BB', 'cycles', false, true);
-	const maxDepthsStatLabelMaps = this.createStatLabelMap(statPathMap.maxDepths, 'X', 'depths');
-	const maxVisitedStatLabelMaps = this.createStatLabelMap(statPathMap.maxVisited, '\u2297', 'visited');
+	const maxDepthsStatLabelMaps = this.createStatMaxLabelMap(statPathMap.maxDepths, 'X', 'depths');
+	const maxVisitedStatLabelMaps = this.createStatMaxLabelMap(statPathMap.maxVisited, '\u2297', 'visited');
 
 	return {
 		'visits': vistsStatLabelMaps,
@@ -1474,7 +1510,8 @@ PathsExplorer.prototype.createStatLabelMap = function (stats, icon, legend, isLa
 }
 
 /**
- * Create stats max depth and max visited label map.
+ * Create stats max depth and max visited label map. If not label total nor max, then min.
+ * distinct have no sense for max stats.
 */
 PathsExplorer.prototype.createStatMaxLabelMap = function (stats, icon, legend, isLabelTotal = true, isLabelMax = false) {
 	const statLabelMap = new Map();
@@ -1487,8 +1524,8 @@ PathsExplorer.prototype.createStatMaxLabelMap = function (stats, icon, legend, i
 		max = max ? max : 0;
 		distinct = distinct ? distinct : 0;
 
-		const label = icon + (isLabelTotal ? (total ? total : 0) : (isLabelMax ? max : distinct)); // is not total nor max, then distinct
-		const title = icon + legend + ': ' + (total ? total : 0) + ' total, ' + distinct + ' paths, ' + max + ' max/path, ' + min + ' min/path';
+		const label = icon + (isLabelTotal ? (total ? total : 0) : (isLabelMax ? max : min)); // is not total nor max, then min
+		const title = icon + legend + ': ' + (total ? total : 0) + ' total, ' + max + ' max, ' + min + ' min';
 
 		statLabelMap.set(id, { label, title });
 	}
