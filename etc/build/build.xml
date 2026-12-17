@@ -157,6 +157,11 @@ OUTPUT FILES (in src/main/webapp/js/):
 				<file name="TidyStyle.js" />
 				<file name="TidyWindow.js" />
 			</sources>
+			
+			<!-- Paths Explorer extension -->
+			<sources dir="${war.dir}/js/diagramly">
+				<file name="PathsExplorer.js" />
+			</sources>
 		</jscomp>
 
 		<!-- Build orgchart.min.js -->
