@@ -376,7 +376,8 @@ var DEV_MANIFEST = [
   "js/plantuml/drawio-plantuml.min.js",
   "js/rough/rough.min.js",
   "js/sanitizer/purify.min.js",
-  "js/spin/spin.min.js"
+  "js/spin/spin.min.js",
+  "js/diagramly/PathsExplorer.js"
 ];
 
 // ignoreURLParametersMatching:[/.*/] - strip every query parameter on lookup.
