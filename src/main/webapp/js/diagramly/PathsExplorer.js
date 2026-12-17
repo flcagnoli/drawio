@@ -16,10 +16,10 @@ function PathsExplorer(srouceGraph, onClose) {
 	this.statPathMaps = null;
 	this.statLabelMaps = null;
 
-	this.maxDepth = 30;
+	this.maxDepth = 40;
 	this.maxVisited = 3;
 	this.duration = 1;
-	this.speed = 0.6;
+	this.speed = 1;
 
 	this.onClose = onClose;
 	this.closed = false;
@@ -49,7 +49,7 @@ function PathsExplorer(srouceGraph, onClose) {
  * </svg>
  */
 PathsExplorer.prototype.addToolbarButton = function (toolbar) {
-	const toolbarImage = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGhlaWdodD0iMjRweCIgdmlld0JveD0iMCAtOTYwIDk2MCA5NjAiIHdpZHRoPSIyNHB4IiBmaWxsPSIjMDAwMDAwIj48cGF0aCBkPSJNMjQwLTc2MEw3NjAtNDgwTDI0MC0yMDBaIiAvPjwvc3ZnPg==";
+	const toolbarImage = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGhlaWdodD0iMjRweCIgdmlld0JveD0iMCAtOTYwIDk2MCA5NjAiIHdpZHRoPSIyNHB4IiBmaWxsPSIjMDAwMDAwIj48cGF0aCBkPSJNMjQwLTc2MEw3NjAtNDgwTDI0MC0yMDBaIiAvPjwvc3ZnPg==';
 	var pathsButton = toolbar.editorUi.addButton(toolbarImage, mxResources.get('paths'), mxUtils.bind(toolbar, function () {
 		new PathsExplorer(toolbar.editorUi.editor.graph, mxUtils.bind(toolbar, function () { })).openDialog();
 	}), toolbar.container);
@@ -82,7 +82,7 @@ PathsExplorer.prototype.play = function () {
 	}
 
 	if (!this.playPathArrays && this.pathArrays) {
-		this.playPathArrays = this.createPlayPathArrays(this.pathArrays);
+		this.playPathArrays = this.createPlayPathArrays(this.pathArrays, this.duration, this.speed);
 		console.log(this.playPathArrays);
 	}
 
@@ -606,10 +606,10 @@ PathsExplorer.prototype.isReducedMotion = function () {
 PathsExplorer.prototype.fastStripHtml = function (html) {
 	if (html && html.length && html.length > 0) {
 		return html
-			.replace(/<[^>]*>/g, " ")        // strip HTML tags
-			.replace(/&nbsp;|&#160;/gi, " ") // replace non-breaking space entities
-			.replace(/%[^%]*%/g, " ")        // placeholders
-			.replace(/\s+/g, " ")            // collapse repeated whitespace
+			.replace(/<[^>]*>/g, ' ')        // strip HTML tags
+			.replace(/&nbsp;|&#160;/gi, ' ') // replace non-breaking space entities
+			.replace(/%[^%]*%/g, ' ')        // placeholders
+			.replace(/\s+/g, ' ')            // collapse repeated whitespace
 			.trim();
 	}
 
@@ -624,12 +624,12 @@ PathsExplorer.prototype.getLabelValue = function (value) {
 	if (!value) {
 		return null;
 	}
-	if (typeof value === "string") {
+	if (typeof value === 'string') {
 		if (value.trim().length > 0) {
 			return this.fastStripHtml(value);
 		}
 		return null;
-	} else if (typeof value === "object") {
+	} else if (typeof value === 'object') {
 		if (value.attributes && value.attributes.label && value.attributes.label.textContent &&
 			value.attributes.label.textContent.length > 0) {
 			var label = value.attributes.label.textContent;
@@ -860,35 +860,124 @@ PathsExplorer.prototype.walkPathMaps = function (pathMaps, maxDepth = Infinity, 
 	return { 'nodes': nodeArrays, 'edges': edgeArrays, 'paths': pathArrays, 'durations': durationArrays, 'arrays': arrays, 'maxDepth': maxDepthArrays, 'maxVisited': maxVisitedArrays };
 };
 
+
+/**
+ * Get node arrays
+*/
+PathsExplorer.prototype.getNodeArrays = function (pathsArrays) {
+	const nodePaths = [];
+	for (let index = 0; index < pathsArrays.arrays.length; index++) {
+		const pathArray = pathsArrays.arrays[index];
+
+		const nodePath = [];
+		for (let pathIndex = 0; pathIndex < pathArray.length; pathIndex++) {
+			const node = pathArray[pathIndex].node;
+			if (node !== null) {
+				nodePath.push(node);
+			}
+		}
+		nodePaths.push(nodePath);
+	}
+	return nodePaths;
+}
+
+/**
+ * Get edge arrays, exclude first nulls
+*/
+PathsExplorer.prototype.getEdgeArrays = function (pathsArrays) {
+	const edgeArrays = [];
+	for (let index = 0; index < pathsArrays.arrays.length; index++) {
+		const pathArray = pathsArrays.arrays[index];
+
+		const edgePath = [];
+		for (let pathIndex = 0; pathIndex < pathArray.length; pathIndex++) {
+			const edge = pathArray[pathIndex].edge;
+			if (edge !== null) {
+				edgePath.push(edge);
+			}
+		}
+		edgeArrays.push(edgePath);
+	}
+	return edgeArrays;
+}
+
+/**
+ * Get linear path arrays
+*/
+PathsExplorer.prototype.getLinearPathArrays = function (pathsArrays) {
+	const linearPathArrays = [];
+	for (let index = 0; index < pathsArrays.arrays.length; index++) {
+		const pathArray = pathsArrays.arrays[index];
+
+		const linearPathArray = [];
+		for (let pathIndex = 0; pathIndex < pathArray.length; pathIndex++) {
+			const edge = pathArray[pathIndex].edge; // Start edge should be null
+			if (edge !== null && edge.path !== null) {
+				linearPathArray.push(edge.path);
+			}
+			const node = pathArray[pathIndex].node;
+			if (node !== null && node.path !== null) {
+				linearPathArray.push(node.path);
+			}
+		}
+		linearPathArrays.push(linearPathArray);
+	}
+	return linearPathArrays;
+}
+
 /**
  * Create play path arrays
  */
-PathsExplorer.prototype.createPlayPathArrays = function (pathArrays) {
-	const labelArray = pathArrays.nodes.map(nodeArray =>
-		nodeArray.map((node, index) => (index === 0 ? node.label : node.label)).join(" > ")
-	);
+PathsExplorer.prototype.createPlayPathArrays = function (pathArrays, duration = 1, speed = 1) {
+	const nodeArrays = this.getNodeArrays(pathArrays);
+	const linearPathArrays = this.getLinearPathArrays(pathArrays);
 
-	const pathArray = pathArrays.paths.map(pathArray => {
+	const labelArray = [];
+	for (var index = 0; index < nodeArrays.length; index++) {
+		const nodeArray = nodeArrays[index];
+
+		const labels = [];
+		for (var nodeIndex = 0; nodeIndex < nodeArray.length; nodeIndex++) {
+			const node = nodeArray[nodeIndex];
+			labels.push(node.label ? node.label : '?')
+		}
+		labelArray.push(labels.join(' > '));
+	}
+
+	const pathArray = [];
+	for (var index = 0; index < linearPathArrays.length; index++) {
+		const linearPathArray = linearPathArrays[index];
+
 		var first = true;
-		const paths = [];
-		for (var index = 0; index < pathArray.length; index++) {
-			const path = pathArray[index];
-			if (path == null || typeof path !== "string" || path.trim().length === 0) {
+		var paths = [];
+		for (let pathIndex = 0; pathIndex < linearPathArray.length; pathIndex++) {
+			const path = linearPathArray[pathIndex];
+
+			if (path == null || typeof path !== 'string' || path.trim().length === 0) {
 				continue;
 			}
 			if (first) {
 				paths.push(path);
 				first = false;
 			} else {
-				paths.push(path.replace(/^M/, "L"));
+				paths.push(path.replace(/^M/, 'L'));
 			}
 		}
-		return paths.join(" ");
-	});
+		pathArray.push(paths.join(''));
+	}
 
-	const durationArray = pathArrays.durations.map(durationArray =>
-		durationArray.reduce((a, b) => a + b, 0) // TODO: use speed
-	);
+	const durationArray = [];
+	for (var index = 0; index < nodeArrays.length; index++) {
+		const nodeArray = nodeArrays[index];
+
+		var pathDuration = 0;
+		for (var nodeIndex = 0; nodeIndex < nodeArray.length; nodeIndex++) {
+			const node = nodeArray[nodeIndex];
+			pathDuration += duration;
+		}
+		durationArray.push(Math.round(pathDuration * speed));
+	}
+
 	var maxDuration = 0;
 	for (var index = 0; index < durationArray.length; index++) {
 		if (durationArray[index] > maxDuration) {
@@ -896,22 +985,7 @@ PathsExplorer.prototype.createPlayPathArrays = function (pathArrays) {
 		}
 	}
 
-	// Just a helper
-	const visitArray = pathArrays.nodes.map((nodeArray) => {
-		const visitMap = new Map();
-		for (var index = 0; index < nodeArray.length; index++) {
-			const node = nodeArray[index];
-			const count = visitMap.get(node.id);
-			if (!count) {
-				visitMap.set(node.id, 1);
-			} else {
-				visitMap.set(node.id, count + 1);
-			}
-		}
-		return [...visitMap.entries()];
-	});
-
-	return { 'labels': labelArray, 'paths': pathArray, 'durations': durationArray, 'maxDuration': maxDuration, 'visits': visitArray };
+	return { 'labels': labelArray, 'paths': pathArray, 'durations': durationArray, 'maxDuration': maxDuration};
 };
 
 /**
@@ -1102,13 +1176,7 @@ PathsExplorer.prototype.animateRoutePathArrays = function (svgElement, routePath
  * Create a shortest and longest route paths from edges
 */
 PathsExplorer.prototype.createRoutePathArrays = function (pathArrays) {
-	const edgePaths = this.getEdgePaths(pathArrays);
-
-	console.log(edgePaths);
-	console.log(pathArrays.edges);
-
-	console.log(this.getPathLengths(edgePaths));
-	console.log(this.getPathLengths(pathArrays.edges));
+	const edgePaths = this.getEdgeArrays(pathArrays);
 
 	var shortestRoutes = [edgePaths[0]];
 	var shortestRouteLength = edgePaths[0].length;
@@ -1137,36 +1205,16 @@ PathsExplorer.prototype.createRoutePathArrays = function (pathArrays) {
 	const shortestRoutePaths = [];
 	for (let index = 0; index < shortestRoutes.length; index++) {
 		const shortestRoute = shortestRoutes[index];
-		shortestRoutePaths.push(this.createLinearRoutePathArrays(shortestRoute));
+		shortestRoutePaths.push(this.createLinearRouteArrays(shortestRoute));
 	}
 	const longestRoutePaths = [];
 	for (let index = 0; index < longestRoutes.length; index++) {
 		const longestRoute = longestRoutes[index];
-		longestRoutePaths.push(this.createLinearRoutePathArrays(longestRoute));
+		longestRoutePaths.push(this.createLinearRouteArrays(longestRoute));
 	}
 
 	return { 'shortests': shortestRoutePaths, 'longests': longestRoutePaths };
 };
-
-/**
- * Get edge paths, exclude the last nulls
-*/
-PathsExplorer.prototype.getEdgePaths = function (pathsArrays) {
-	const edgePaths = [];
-	for (let index = 0; index < pathsArrays.arrays.length; index++) {
-		const path = pathsArrays.arrays[index];
-		
-		const edgePath = [];
-		for (let pathIndex = 0; pathIndex < path.length; pathIndex++) {
-			const edge = path[pathIndex].edge;
-			if (edge !== undefined && edge !== null) {
-				edgePath.push(edge);
-			}
-		}
-		edgePaths.push(edgePath);
-	}
-	return edgePaths;
-}
 
 PathsExplorer.prototype.getPathLengths = function (paths) {
 	const pathLengths = [];
@@ -1182,14 +1230,14 @@ PathsExplorer.prototype.getPathLengths = function (paths) {
  * Path are interrupted, respecting intermediate moves, contrary to play arrays where 
  * dots move continually over nodes and edges.
 */
-PathsExplorer.prototype.createLinearRoutePathArrays = function (arrays) {
+PathsExplorer.prototype.createLinearRouteArrays = function (arrays) {
 	const paths = [];
 	for (var index = 0; index < arrays.length; index++) {
 		const array = arrays[index];
 		if (array) {
-			if (typeof array == "string" && array.trim().length > 0) {
+			if (typeof array == 'string' && array.trim().length > 0) {
 				paths.push(array);
-			} else if (array.path && typeof array.path == "string" && array.path.trim().length > 0) {
+			} else if (array.path && typeof array.path == 'string' && array.path.trim().length > 0) {
 				paths.push(array.path);
 			}
 		}
@@ -1197,7 +1245,7 @@ PathsExplorer.prototype.createLinearRoutePathArrays = function (arrays) {
 	if (paths.length <= 0) {
 		return null;
 	}
-	return paths.join(" ");
+	return paths.join(' ');
 };
 
 /**
