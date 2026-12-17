@@ -1,7 +1,7 @@
 /**
  * Full-screen paths explorer showing a read-only copy of the current diagram.
  */
-function PathsExplorer(srouceGraph, onClose) {
+function PathsExplorer(srouceGraph) {
 	this.sourceGraph = srouceGraph;
 	this.graph = null;
 
@@ -21,7 +21,6 @@ function PathsExplorer(srouceGraph, onClose) {
 	this.duration = 1;
 	this.speed = 1;
 
-	this.onClose = onClose;
 	this.closed = false;
 	this.playing = false;
 	this.routing = false;
@@ -51,10 +50,10 @@ function PathsExplorer(srouceGraph, onClose) {
 PathsExplorer.prototype.addToolbarButton = function (toolbar) {
 	const toolbarImage = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGhlaWdodD0iMjRweCIgdmlld0JveD0iMCAtOTYwIDk2MCA5NjAiIHdpZHRoPSIyNHB4IiBmaWxsPSIjMDAwMDAwIj48cGF0aCBkPSJNMjQwLTc2MEw3NjAtNDgwTDI0MC0yMDBaIiAvPjwvc3ZnPg==';
 	var pathsButton = toolbar.editorUi.addButton(toolbarImage, mxResources.get('paths'), mxUtils.bind(toolbar, function () {
-		new PathsExplorer(toolbar.editorUi.editor.graph, mxUtils.bind(toolbar, function () { })).openDialog();
+		new PathsExplorer(toolbar.editorUi.editor.graph).openDialog();
 	}), toolbar.container);
 	pathsButton.setAttribute('data-min-width', toolbar.minWidth - 120);
-}
+};
 
 /**
  * Pay animations, needs binding
@@ -270,7 +269,7 @@ PathsExplorer.prototype.createContainer = function (sourceGraph) {
 	document.body.appendChild(container);
 
 	return container
-}
+};
 
 /**
  * Creates the graph container
@@ -316,6 +315,25 @@ PathsExplorer.prototype.createActions = function (play, route, stat, close) {
 
 	return actions;
 };
+
+/**
+ * Creates the parameters top right
+ */
+PathsExplorer.prototype.createParameters = function () {
+	const parameters = document.createElement('div');
+	parameters.style.position = 'absolute';
+	parameters.style.right = '14px';
+	parameters.style.top = '12px';
+	parameters.style.display = 'flex';
+	parameters.style.gap = '6px';
+	parameters.style.zIndex = 1;
+
+	// TODO add parameter inputs
+
+	return parameters;
+};
+
+
 
 /**
  * Creates and render a clone of the source graph in the container
@@ -435,10 +453,6 @@ PathsExplorer.prototype.close = function () {
 		this.closed = true;
 
 		window.removeEventListener('keydown', this.handleKeys, true);
-
-		if (this.onClose) {
-			this.onClose();
-		}
 
 		if (this.graph) {
 			this.graph.destroy();
@@ -614,7 +628,7 @@ PathsExplorer.prototype.fastStripHtml = function (html) {
 	}
 
 	return null;
-}
+};
 
 /**
  * Extract labels for values, process placeholders
@@ -745,7 +759,7 @@ PathsExplorer.prototype.createPathMaps = function (mxGraphModel) {
 	}
 
 	return { nodeMap, edgeMap };
-}
+};
 
 /**
  * Create graph edge.
@@ -786,23 +800,14 @@ PathsExplorer.prototype.createNode = function (id, label, style, order, path = n
  */
 PathsExplorer.prototype.walkPathMaps = function (pathMaps, maxDepth = Infinity, maxVisited = Infinity, duration = 1) {
 	const nodeMap = pathMaps.nodeMap;
-	const nodeArrays = [];
-	const edgeArrays = [];
-	const pathArrays = [];
-	const durationArrays = [];
 
 	const arrays = [];
 	const maxDepthArrays = [];
 	const maxVisitedArrays = [];
 
-	function walkNode(node, visited, depth, nodeArray, edgeArray, pathArray, durationArray, array) {
+	function walkNode(node, visited, depth, array) {
 		if (node.end) {
 			// TODO: repeted paths and limit
-			nodeArrays.push([...nodeArray]);
-			edgeArrays.push([...edgeArray]);
-			pathArrays.push([...pathArray]);
-			durationArrays.push([...durationArray]);
-
 			arrays.push([...array]);
 			return;
 		}
@@ -828,19 +833,11 @@ PathsExplorer.prototype.walkPathMaps = function (pathMaps, maxDepth = Infinity, 
 				visited.set(target.id, 1);
 			}
 
-			nodeArray.push(target);
-			edgeArray.push(edge);
-			pathArray.push(edge.path, target.path);
-			durationArray.push(duration);
 			array.push({ 'node': target, 'edge': edge, 'visit': visit });
 
-			walkNode(target, visited, depth + 1, nodeArray, edgeArray, pathArray, durationArray, array);
+			walkNode(target, visited, depth + 1, array);
 
 			array.splice(-1);
-			durationArray.splice(-1);
-			pathArray.splice(-2);
-			edgeArray.splice(-1);
-			nodeArray.splice(-1);
 
 			visited.delete(target.id);
 		}
@@ -853,11 +850,11 @@ PathsExplorer.prototype.walkPathMaps = function (pathMaps, maxDepth = Infinity, 
 
 	for (const [key, node] of nodeMap) {
 		if (node.start) {
-			walkNode(node, new Map(), 1, [node], [], [node.path], [duration], [{ 'node': node, 'edge': null, 'visit': 1 }]);
+			walkNode(node, new Map(), 1, [{ 'node': node, 'edge': null, 'visit': 1 }]);
 		}
 	}
 
-	return { 'nodes': nodeArrays, 'edges': edgeArrays, 'paths': pathArrays, 'durations': durationArrays, 'arrays': arrays, 'maxDepth': maxDepthArrays, 'maxVisited': maxVisitedArrays };
+	return { 'arrays': arrays, 'maxDepth': maxDepthArrays, 'maxVisited': maxVisitedArrays };
 };
 
 
@@ -879,7 +876,7 @@ PathsExplorer.prototype.getNodeArrays = function (pathsArrays) {
 		nodePaths.push(nodePath);
 	}
 	return nodePaths;
-}
+};
 
 /**
  * Get edge arrays, exclude first nulls
@@ -899,7 +896,7 @@ PathsExplorer.prototype.getEdgeArrays = function (pathsArrays) {
 		edgeArrays.push(edgePath);
 	}
 	return edgeArrays;
-}
+};
 
 /**
  * Get linear path arrays
@@ -1113,7 +1110,6 @@ PathsExplorer.prototype.animatePlayPathArrays = function (svgElement, playPathAr
 /**
  * Route colors
 */
-
 PathsExplorer.prototype.routeShortestColor = '#90e4ba';
 PathsExplorer.prototype.routeLongestColor = '#e49090';
 
@@ -1519,7 +1515,7 @@ PathsExplorer.prototype.createStatLabelMaps = function (statPathMap) {
 		'maxDepths': maxDepthsStatLabelMaps,
 		'maxVisited': maxVisitedStatLabelMaps
 	};
-}
+};
 
 /**
  * Create distint/min/max/total stats label map. Labels are short stat, titles 	
@@ -1565,7 +1561,7 @@ PathsExplorer.prototype.createStatMaxLabelMap = function (stats, icon, legend, i
 		statLabelMap.set(id, { label, title });
 	}
 	return statLabelMap;
-}
+};
 
 /**
  * Stat label colors
