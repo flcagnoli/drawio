@@ -16,7 +16,7 @@ function PathsExplorer(srouceGraph, onClose) {
 	this.statPathMaps = null;
 	this.statLabelMaps = null;
 
-	this.maxDepth = 40;
+	this.maxDepth = 30;
 	this.maxVisited = 2;
 	this.duration = 1;
 	this.speed = 0.6;
@@ -190,8 +190,9 @@ PathsExplorer.prototype.stat = function () {
 		this.clearStatus();
 		if (this.stating) {
 			const statStatus = 'Stats:&nbsp;' +
-				'<span style="color: #e49090;">#visits total</span>&nbsp;' +
-				'<span style="color: #ec3e3e">\u21BBcycles max/path</span>';
+				'<span style="color: #e49090;">#visits</span>&nbsp;' +
+				'<span style="color: #ec3e3e">\u21BBcycles</span>&nbsp;' +
+				'<span style="color: #fb0000">Xdepths</span>';
 			this.setStatus(statStatus);
 		} else {
 			this.setStatus('Stats hidden', 3);
@@ -859,7 +860,7 @@ PathsExplorer.prototype.walkPathMaps = function (pathMaps, maxDepth = Infinity, 
 		}
 	}
 
-	return { 'nodes': nodeArrays, 'edges': edgeArrays, 'paths': pathArrays, 'durations': durationArrays, 'arrays': arrays, 'maxDeep': maxDepthArrays, 'maxVisited': maxVisitedArrays };
+	return { 'nodes': nodeArrays, 'edges': edgeArrays, 'paths': pathArrays, 'durations': durationArrays, 'arrays': arrays, 'maxDepth': maxDepthArrays, 'maxVisited': maxVisitedArrays };
 };
 
 /**
@@ -1163,17 +1164,15 @@ PathsExplorer.prototype.createLinearRoutePathArrays = function (arrays) {
 */
 PathsExplorer.prototype.createStatPathMaps = function (pathArrays) {
 
-	const distinctVisitMap = new Map(); // Distinct paths per node
 	const minVisitMap = new Map(); // Min visits per node, across all paths
 	const maxVisitMap = new Map(); // Max visits per node, across all paths
+	const distinctVisitMap = new Map(); // Distinct paths per node
 	const totalVisitMap = new Map(); // Total visits per node, across all paths
 
-	const distinctCycleMap = new Map(); // Distinct cycles, across all paths
 	const minCycleMap = new Map(); // Min cycles per node, across all paths
 	const maxCycleMap = new Map(); // Min cycles per node, across all paths
+	const distinctCycleMap = new Map(); // Distinct cycles, across all paths
 	const totalCycleMap = new Map(); // Min cycles per node, across all paths
-
-	// TODO: Max deep and visits stat maps
 
 	for (var index = 0; index < pathArrays.nodes.length; index++) {
 
@@ -1270,6 +1269,67 @@ PathsExplorer.prototype.createStatPathMaps = function (pathArrays) {
 		}
 	}
 
+	const minMaxDepthMap = new Map();
+	const maxMaxDepthMap = new Map();
+	const distinctMaxDepthMap = new Map();
+	const totalMaxDepthMap = new Map();
+
+	const maxDepthDistinctSet = new Set();
+	const maxDepthMap = new Map();
+
+	for (var index = 0; index < pathArrays.maxDepth.length; index++) {
+		const node = pathArrays.maxDepth[index].node;
+		console.log(node);
+
+		if (!maxDepthDistinctSet.has(node.id)) {
+			maxDepthDistinctSet.add(node.id);
+		}
+
+		const visits = maxDepthMap.get(node.id);
+		if (visits) {
+			maxDepthMap.set(node.id, visits + 1);
+		} else {
+			maxDepthMap.set(node.id, 1)
+		}
+	}
+
+	for (const id of maxDepthDistinctSet) {
+		const distinct = distinctMaxDepthMap.get(id);
+		if (distinct) {
+			distinctMaxDepthMap.set(id, distinct + 1);
+		} else {
+			distinctMaxDepthMap.set(id, 1);
+		}
+	}
+
+	for (const [id, visits] of maxDepthMap) {
+		const minMaxDepths = minMaxDepthMap.get(id);
+		if (minMaxDepths) {
+			if (visits < minMaxDepths) {
+				minMaxDepthMap.set(id, visits);
+			}
+		} else {
+			minMaxDepthMap.set(id, visits);
+		}
+
+		const maxMaxDepths = maxMaxDepthMap.get(id);
+		if (maxMaxDepths) {
+			if (visits > maxMaxDepths) {
+				maxMaxDepthMap.set(id, visits);
+			}
+		} else {
+			maxMaxDepthMap.set(id, visits);
+		}
+
+		const totalMaxDepths = totalMaxDepthMap.get(id);
+		if (totalMaxDepths) {
+			totalMaxDepthMap.set(id, totalMaxDepths + visits);
+		} else {
+			totalMaxDepthMap.set(id, visits);
+		}
+	}
+
+
 	return {
 		'visits': {
 			'minMap': minVisitMap,
@@ -1282,6 +1342,12 @@ PathsExplorer.prototype.createStatPathMaps = function (pathArrays) {
 			'maxMap': maxCycleMap,
 			'distinctMap': distinctCycleMap,
 			'totalMap': totalCycleMap
+		},
+		'maxDepths': {
+			'minMap': minMaxDepthMap,
+			'maxMap': maxMaxDepthMap,
+			'distinctMap': distinctMaxDepthMap,
+			'totalMap': totalMaxDepthMap
 		}
 	};
 };
@@ -1292,10 +1358,12 @@ PathsExplorer.prototype.createStatPathMaps = function (pathArrays) {
 PathsExplorer.prototype.createStatLabelMaps = function (statPathMap) {
 	const vistsStatLabelMaps = this.createStatLabelMap(statPathMap.visits, '#', 'visits');
 	const cycleStatLabelMaps = this.createStatLabelMap(statPathMap.cycles, '\u21BB', 'cycles', false, true);
+	const maxDepthsStatLabelMaps = this.createStatLabelMap(statPathMap.maxDepths, 'X', 'depths');
 
 	return {
 		'visits': vistsStatLabelMaps,
-		'cycles': cycleStatLabelMaps
+		'cycles': cycleStatLabelMaps,
+		'maxDepths': maxDepthsStatLabelMaps
 	};
 }
 
@@ -1335,9 +1403,9 @@ PathsExplorer.prototype.animateStatLabelMaps = function (svgElement, statLabelMa
 		return false;
 	}
 
-	const peVisitStatElements = groupElement.querySelectorAll('div.peStat');
-	if (peVisitStatElements.length > 0) {
-		for (const peVisitStatElement of peVisitStatElements) {
+	const peStatElements = groupElement.querySelectorAll('div.peStat, div.peStatMax');
+	if (peStatElements.length > 0) {
+		for (const peVisitStatElement of peStatElements) {
 			peVisitStatElement.remove();
 		}
 		return false;
@@ -1354,7 +1422,7 @@ PathsExplorer.prototype.animateStatLabelMaps = function (svgElement, statLabelMa
 			statElement.id = id + '-stat';
 			statElement.classList.add('peStat');
 			statElement.style.marginTop = '2px';
-			statElement.style.fontSize = (labelElementFontSize - 2) + 'px';
+			statElement.style.fontSize = (labelElementFontSize - 3) + 'px';
 			labelElement.appendChild(statElement);
 
 			const visitStatElement = document.createElement('span');
@@ -1371,6 +1439,28 @@ PathsExplorer.prototype.animateStatLabelMaps = function (svgElement, statLabelMa
 				cycleStatElement.innerHTML = ' ' + cycleStat.label;
 				statElement.appendChild(cycleStatElement);
 			}
+		}
+
+		for (const [id, maxDepthStat] of statLabelMaps.maxDepths) {
+			const labelElement = groupElement.querySelector('[data-cell-id="' + id + '-label"] foreignObject>div>div>div');
+			if (!labelElement) {
+				continue;
+			}
+
+			const labelElementFontSize = parseFloat(window.getComputedStyle(labelElement).fontSize);
+
+			const statMaxElement = document.createElement('div');
+			statMaxElement.id = id + '-stat';
+			statMaxElement.classList.add('peStatMax');
+			statMaxElement.style.marginTop = '2px';
+			statMaxElement.style.fontSize = (labelElementFontSize - 3) + 'px';
+			labelElement.appendChild(statMaxElement);
+
+			const maxDepthStatElement = document.createElement('span');
+			maxDepthStatElement.style.color = '#fb0000';
+			maxDepthStatElement.title = maxDepthStat.title;
+			maxDepthStatElement.innerHTML = maxDepthStat.label;
+			statMaxElement.appendChild(maxDepthStatElement);
 		}
 		return true;
 	}
