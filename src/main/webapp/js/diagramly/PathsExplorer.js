@@ -803,23 +803,12 @@ PathsExplorer.prototype.walkPathMaps = function (pathMaps, maxDepth = Infinity, 
 			pathArrays.push([...pathArray]);
 			durationArrays.push([...durationArray]);
 
-			var visit = visited.get(node.id);
-			if (!visit) {
-				visit = 1;
-			}
-			array.push({ 'node': node, 'edge': null, 'visit': visit });
 			arrays.push([...array]);
 			return;
 		}
 
 		if (depth >= maxDepth) {
-			var visit = visited.get(node.id);
-			if (!visit) {
-				visit = 1;
-			}
-			const maxDepthArray = [...array];
-			maxDepthArray.push({ 'node': node, 'edge': null, 'visit': visit });
-			maxDepthArrays.push({ 'node': node, 'depth': depth, 'path': maxDepthArray });
+			maxDepthArrays.push({ 'node': node, 'depth': depth, 'path': [...array] });
 			return;
 		}
 
@@ -830,9 +819,7 @@ PathsExplorer.prototype.walkPathMaps = function (pathMaps, maxDepth = Infinity, 
 			var visit = visited.get(target.id);
 			if (visit) {
 				if (visit >= maxVisited) {
-					const maxVisitedArray = [...array];
-					maxVisitedArray.push({ 'node': node, 'edge': edge, 'visit': visit + 1 });
-					maxVisitedArrays.push({ 'node': target, 'visit': visit, 'path': maxVisitedArray });
+					maxVisitedArrays.push({ 'node': target, 'visit': visit, 'path': [...array] });
 					continue;
 				}
 				visited.set(target.id, visit++);
@@ -845,7 +832,7 @@ PathsExplorer.prototype.walkPathMaps = function (pathMaps, maxDepth = Infinity, 
 			edgeArray.push(edge);
 			pathArray.push(edge.path, target.path);
 			durationArray.push(duration);
-			array.push({ 'node': node, 'edge': edge, 'visit': visit });
+			array.push({ 'node': target, 'edge': edge, 'visit': visit });
 
 			walkNode(target, visited, depth + 1, nodeArray, edgeArray, pathArray, durationArray, array);
 
@@ -866,7 +853,7 @@ PathsExplorer.prototype.walkPathMaps = function (pathMaps, maxDepth = Infinity, 
 
 	for (const [key, node] of nodeMap) {
 		if (node.start) {
-			walkNode(node, new Map(), 1, [node], [], [node.path], [duration], []);
+			walkNode(node, new Map(), 1, [node], [], [node.path], [duration], [{ 'node': node, 'edge': null, 'visit': 1 }]);
 		}
 	}
 
