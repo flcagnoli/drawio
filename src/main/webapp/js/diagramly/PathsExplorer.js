@@ -16,8 +16,8 @@ function PathsExplorer(srouceGraph, onClose) {
 	this.statPathMaps = null;
 	this.statLabelMaps = null;
 
-	this.maxDepth = 30;
-	this.maxVisited = 3;
+	this.maxDepth = 40;
+	this.maxVisited = 2;
 	this.duration = 1;
 	this.speed = 0.6;
 
@@ -691,23 +691,23 @@ PathsExplorer.prototype.createPathMaps = function (mxGraphModel) {
 
 	var nodeIndex = 0;
 	for (const [id, edge] of edgeMap) {
-		var namedEdgeLabel = null;
+		var edgeLabel = null;
 		if (edge.source) {
 			const mxCell = mxCellMap.get(edge.source);
 			if (mxCell) {
 				var node = nodeMap.get(mxCell.getId());
 				if (!node) {
-					const labelValue = mxCell.getValue() ? this.getLabelValue(mxCell.getValue()) : '#' + String(nodeIndex);
+					const labelValue = this.getLabelValue(mxCell.getValue());
 					const label = labelValue ? labelValue : '#' + String(nodeIndex);
 					node = this.createNode(mxCell.getId(), label, mxCell.getStyle(), nodeIndex);
 					nodeMap.set(node.id, node);
 					nodeIndex++;
-					namedEdgeLabel = label + ' > ';
 				}
 				node.sources.push(edge);
 				if (node.end) {
 					node.end = false;
 				}
+				edgeLabel = node.label;
 			}
 		}
 		if (edge.target) {
@@ -715,25 +715,21 @@ PathsExplorer.prototype.createPathMaps = function (mxGraphModel) {
 			if (mxCell) {
 				var node = nodeMap.get(mxCell.getId());
 				if (!node) {
-					const labelValue = mxCell.getValue() ? this.getLabelValue(mxCell.getValue()) : '#' + String(nodeIndex);
+					const labelValue = this.getLabelValue(mxCell.getValue());
 					const label = labelValue ? labelValue : '#' + String(nodeIndex);
 					node = this.createNode(mxCell.getId(), label, mxCell.getStyle(), nodeIndex);
 					nodeMap.set(node.id, node);
 					nodeIndex++;
-					namedEdgeLabel = namedEdgeLabel ? (namedEdgeLabel + (label ? label : '?')) : '? > ' + (label ? label : '?');
 				}
 				node.targets.push(edge);
 				if (node.start) {
 					node.start = false;
 				}
+				edgeLabel = (edgeLabel ? edgeLabel : '?') + ' > ' + node.label;
 			}
 		}
-		if (!edge.label) {
-			if (namedEdgeLabel) {
-				edge.label = namedEdgeLabel;
-			} else {
-				edge.label = '? > ?'
-			}
+		if (!edge.label && edgeLabel) {
+			edge.label = edgeLabel;
 		}
 	}
 
@@ -784,49 +780,65 @@ PathsExplorer.prototype.walkPathMaps = function (pathMaps, maxDepth = Infinity, 
 	const pathArrays = [];
 	const durationArrays = [];
 
-	const visitedArrays = []; // TODO: visitedArrays consolidation
+	const arrays = [];
+	const maxDepthArrays = [];
+	const maxVisitedArrays = [];
 
-	function walkNode(node, visited, depth, nodeArray, edgeArray, pathArray, durationArray, visitedArray) {
+	function walkNode(node, visited, depth, nodeArray, edgeArray, pathArray, durationArray, array) {
 		if (node.end) {
-			// TODO: limit and repeted paths
+			// TODO: repeted paths and limit
 			nodeArrays.push([...nodeArray]);
 			edgeArrays.push([...edgeArray]);
 			pathArrays.push([...pathArray]);
 			durationArrays.push([...durationArray]);
 
-			visitedArrays.push([...visitedArray]);
+			var visit = visited.get(node.id);
+			if (!visit) {
+				visit = 1;
+			}
+			array.push({ 'node': node, 'edge': null, 'visit': visit });
+			arrays.push([...array]);
 			return;
 		}
 
 		if (depth >= maxDepth) {
-			return; // TODO: kept max depth paths
+			var visit = visited.get(node.id);
+			if (!visit) {
+				visit = 1;
+			}
+			const maxDepthArray = [...array];
+			maxDepthArray.push({ 'node': node, 'edge': null, 'visit': visit });
+			maxDepthArrays.push({ 'node': node, 'depth': depth, 'path': maxDepthArray });
+			return;
 		}
 
+		// if (node.sources.lenght > 0) {
 		for (const edge of node.sources) {
 			const target = nodeMap.get(edge.target);
-			const targetDuration = duration; // parseInt(target.duration) ? parseInt(target.duration) : duration;
 
-			const visit = visited.get(target.id);
+			var visit = visited.get(target.id);
 			if (visit) {
 				if (visit >= maxVisited) {
-					continue;  // TODO: kept max visited nodes
+					const maxVisitedArray = [...array];
+					maxVisitedArray.push({ 'node': node, 'edge': edge, 'visit': visit + 1 });
+					maxVisitedArrays.push({ 'node': target, 'visit': visit, 'path': maxVisitedArray });
+					continue;
 				}
-				visited.set(target.id, visit + 1);
+				visited.set(target.id, visit++);
 			} else {
+				visit = 1;
 				visited.set(target.id, 1);
 			}
 
 			nodeArray.push(target);
 			edgeArray.push(edge);
 			pathArray.push(edge.path, target.path);
-			durationArray.push(targetDuration);
+			durationArray.push(duration);
+			array.push({ 'node': node, 'edge': edge, 'visit': visit });
 
-			visitedArray.push({ 'node': node, 'edge': edge });
+			walkNode(target, visited, depth + 1, nodeArray, edgeArray, pathArray, durationArray, array);
 
-			walkNode(target, visited, depth + 1, nodeArray, edgeArray, pathArray, durationArray, visitedArray);
-
-			visitedArray.splice(-1);
-
+			array.splice(-1);
 			durationArray.splice(-1);
 			pathArray.splice(-2);
 			edgeArray.splice(-1);
@@ -834,16 +846,20 @@ PathsExplorer.prototype.walkPathMaps = function (pathMaps, maxDepth = Infinity, 
 
 			visited.delete(target.id);
 		}
+		// } else {
+		// 	// TODO: not ended arrays
+		// }
+
+		return;
 	};
 
 	for (const [key, node] of nodeMap) {
 		if (node.start) {
-			const nodeDuration = duration; // TODO: parseInt(node.duration) ? parseInt(node.duration) : duration;
-			walkNode(node, new Map([[node.id, 1]]), 1, [node], [], [node.path], [nodeDuration], []);
+			walkNode(node, new Map(), 1, [node], [], [node.path], [duration], []);
 		}
 	}
 
-	return { 'nodes': nodeArrays, 'edges': edgeArrays, 'paths': pathArrays, 'durations': durationArrays, 'visited': visitedArrays };
+	return { 'nodes': nodeArrays, 'edges': edgeArrays, 'paths': pathArrays, 'durations': durationArrays, 'arrays': arrays, 'maxDeep': maxDepthArrays, 'maxVisited': maxVisitedArrays };
 };
 
 /**
