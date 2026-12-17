@@ -801,14 +801,14 @@ PathsExplorer.prototype.createNode = function (id, label, style, order, path = n
 PathsExplorer.prototype.walkPathMaps = function (pathMaps, maxDepth = Infinity, maxVisited = Infinity, duration = 1) {
 	const nodeMap = pathMaps.nodeMap;
 
-	const arrays = [];
+	const pathArrays = [];
 	const maxDepthArrays = [];
 	const maxVisitedArrays = [];
 
 	function walkNode(node, visited, depth, array) {
 		if (node.end) {
 			// TODO: repeted paths and limit
-			arrays.push([...array]);
+			pathArrays.push([...array]);
 			return;
 		}
 
@@ -854,7 +854,7 @@ PathsExplorer.prototype.walkPathMaps = function (pathMaps, maxDepth = Infinity, 
 		}
 	}
 
-	return { 'arrays': arrays, 'maxDepth': maxDepthArrays, 'maxVisited': maxVisitedArrays };
+	return { 'paths': pathArrays, 'maxDepth': maxDepthArrays, 'maxVisited': maxVisitedArrays };
 };
 
 
@@ -863,8 +863,8 @@ PathsExplorer.prototype.walkPathMaps = function (pathMaps, maxDepth = Infinity, 
 */
 PathsExplorer.prototype.getNodeArrays = function (pathsArrays) {
 	const nodePaths = [];
-	for (let index = 0; index < pathsArrays.arrays.length; index++) {
-		const pathArray = pathsArrays.arrays[index];
+	for (let index = 0; index < pathsArrays.paths.length; index++) {
+		const pathArray = pathsArrays.paths[index];
 
 		const nodePath = [];
 		for (let pathIndex = 0; pathIndex < pathArray.length; pathIndex++) {
@@ -879,12 +879,12 @@ PathsExplorer.prototype.getNodeArrays = function (pathsArrays) {
 };
 
 /**
- * Get edge arrays, exclude first nulls
+ * Get edge arrays, exclude first null
 */
 PathsExplorer.prototype.getEdgeArrays = function (pathsArrays) {
 	const edgeArrays = [];
-	for (let index = 0; index < pathsArrays.arrays.length; index++) {
-		const pathArray = pathsArrays.arrays[index];
+	for (let index = 0; index < pathsArrays.paths.length; index++) {
+		const pathArray = pathsArrays.paths[index];
 
 		const edgePath = [];
 		for (let pathIndex = 0; pathIndex < pathArray.length; pathIndex++) {
@@ -903,8 +903,8 @@ PathsExplorer.prototype.getEdgeArrays = function (pathsArrays) {
 */
 PathsExplorer.prototype.getLinearPathArrays = function (pathsArrays) {
 	const linearPathArrays = [];
-	for (let index = 0; index < pathsArrays.arrays.length; index++) {
-		const pathArray = pathsArrays.arrays[index];
+	for (let index = 0; index < pathsArrays.paths.length; index++) {
+		const pathArray = pathsArrays.paths[index];
 
 		const linearPathArray = [];
 		for (let pathIndex = 0; pathIndex < pathArray.length; pathIndex++) {
@@ -1259,12 +1259,12 @@ PathsExplorer.prototype.createStatPathMaps = function (pathArrays) {
 	const distinctCycleMap = new Map(); // Distinct cycles, across all paths
 	const totalCycleMap = new Map(); // Min cycles per node, across all paths
 
-	for (var index = 0; index < pathArrays.arrays.length; index++) {
+	for (var index = 0; index < pathArrays.paths.length; index++) {
 
 		const distinctSet = new Set(); // Distinct nodes per path
 		const visitMap = new Map(); // Count nodes visits per path
 
-		const pathArray = pathArrays.arrays[index];
+		const pathArray = pathArrays.paths[index];
 		for (var pathIndex = 0; pathIndex < pathArray.length; pathIndex++) {
 			const node = pathArray[pathIndex].node;
 
