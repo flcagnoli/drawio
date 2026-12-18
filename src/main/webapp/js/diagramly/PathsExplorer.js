@@ -8,6 +8,11 @@ function PathsExplorer(srouceGraph) {
 	this.container = null;
 	this.graphContainer = null;
 
+	this.maxDepth = 40;
+	this.maxVisited = 3;
+	this.duration = 1;
+	this.speed = 1;
+
 	this.pathMaps = null;
 	this.pathArrays = null;
 
@@ -16,50 +21,30 @@ function PathsExplorer(srouceGraph) {
 	this.statPathMaps = null;
 	this.statLabelMaps = null;
 
-	this.maxDepth = 40;
-	this.maxVisited = 3;
-	this.duration = 1;
-	this.speed = 1;
+	this.status = null;
+	this.play = false;
+	this.walk = null;
 
-	this.closed = false;
-	this.playing = false;
-
-	this.statusTimeout = null;
-	this.clearStatus = this.clearStatus.bind(this);
-	this.setStatus = this.setStatus.bind(this);
-
-	// Bindings
 	this.openDialog = PathsExplorer.prototype.openDialog.bind(this);
-	this.play = PathsExplorer.prototype.play.bind(this);
-	this.walk = PathsExplorer.prototype.walk.bind(this);
-	this.route = PathsExplorer.prototype.route.bind(this);
-	this.stat = PathsExplorer.prototype.stat.bind(this);
-	this.paths = PathsExplorer.prototype.paths.bind(this);
-	this.logs = PathsExplorer.prototype.logs.bind(this);
+	this.clearStatus = PathsExplorer.prototype.clearStatus.bind(this);
+	this.setStatus = PathsExplorer.prototype.setStatus.bind(this);
+
+	this.playChange = PathsExplorer.prototype.playChange.bind(this);
+	this.walkChange = PathsExplorer.prototype.walkChange.bind(this);
+
+	this.statsChange = PathsExplorer.prototype.statsChange.bind(this);
+	this.routesChange = PathsExplorer.prototype.routesChange.bind(this);
+	this.maxDepthChange = PathsExplorer.prototype.maxDepthChange.bind(this);
+	this.maxVisitedChange = PathsExplorer.prototype.maxVisitedChange.bind(this);
+
 	this.close = PathsExplorer.prototype.close.bind(this);
 	this.handleKeys = PathsExplorer.prototype.handleKeys.bind(this);
 };
 
 /**
- * Add a button to the toolbar, using a encoded SVG image, 
- * similar src\main\webapp\js\grapheditor\Editor.js images
- * 
- * <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#000000">
- *    <path d="M240-760L760-480L240-200Z" />
- * </svg>
- */
-PathsExplorer.prototype.addToolbarButton = function (toolbar) {
-	const toolbarImage = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGhlaWdodD0iMjRweCIgdmlld0JveD0iMCAtOTYwIDk2MCA5NjAiIHdpZHRoPSIyNHB4IiBmaWxsPSIjMDAwMDAwIj48cGF0aCBkPSJNMjQwLTc2MEw3NjAtNDgwTDI0MC0yMDBaIiAvPjwvc3ZnPg==';
-	var pathsButton = toolbar.editorUi.addButton(toolbarImage, mxResources.get('paths'), mxUtils.bind(toolbar, function () {
-		new PathsExplorer(toolbar.editorUi.editor.graph).openDialog();
-	}), toolbar.container);
-	pathsButton.setAttribute('data-min-width', toolbar.minWidth - 120);
-};
-
-/**
  * Pay animations, needs binding
  */
-PathsExplorer.prototype.play = function () {
+PathsExplorer.prototype.playChange = function () {
 	if (!this.graphContainer) {
 		return;
 	}
@@ -87,9 +72,10 @@ PathsExplorer.prototype.play = function () {
 	}
 
 	if (this.playPathArrays) {
-		this.playing = this.animatePlayPathArrays(svgElement, this.playPathArrays);
+		this.play = this.animatePlayPathArrays(svgElement, this.playPathArrays);
 		this.clearStatus();
-		if (this.playing) {
+		this.clearWalk();
+		if (this.play) {
 			this.setStatus('Playing (' + this.playPathArrays.maxDuration + 's)', this.playPathArrays.maxDuration, 'Play ended (' + this.playPathArrays.maxDuration + 's)');
 		} else {
 			this.setStatus('Re-playing (' + this.playPathArrays.maxDuration + 's)', this.playPathArrays.maxDuration, 'Re-play ended (' + this.playPathArrays.maxDuration + 's)');
@@ -100,14 +86,43 @@ PathsExplorer.prototype.play = function () {
 /**
  * Walk, needs binding
  */
-PathsExplorer.prototype.walk = function (checked) {
+PathsExplorer.prototype.walkChange = function (checked) {
+	this.clearWalk();
 	this.setStatus('Ready to play', 3);
 }
 
 /**
- * Toggle rotues, needs binding
+ * Blink walk button
  */
-PathsExplorer.prototype.route = function (checked) {
+PathsExplorer.prototype.walkAnimate = function () {
+	const walkLabel = document.getElementById('peWalkLabel');
+	this.walk = walkLabel.animate(
+		[
+			{ opacity: 1 },
+			{ opacity: 0.3 }, // Lightest point
+			{ opacity: 1 }
+		],
+		{
+			duration: 1500, // 1.5 seconds per cycle
+			iterations: Infinity,
+			easing: 'ease-in-out'
+		}
+	);
+}
+
+/**
+ * Cancel walk animate
+ */
+PathsExplorer.prototype.clearWalk = function () {
+	if (this.walk !== null) {
+		this.walk.cancel();
+	}
+}
+
+/**
+ * Toggle rotues
+ */
+PathsExplorer.prototype.routesChange = function (checked) {
 	if (!this.graphContainer) {
 		return;
 	}
@@ -160,9 +175,9 @@ PathsExplorer.prototype.route = function (checked) {
 };
 
 /**
- * Toggle stats, needs binding
+ * Toggle stats
  */
-PathsExplorer.prototype.stat = function (checked) {
+PathsExplorer.prototype.statsChange = function (checked) {
 	if (!this.graphContainer) {
 		return;
 	}
@@ -224,27 +239,38 @@ PathsExplorer.prototype.stat = function (checked) {
 };
 
 /**
- * Toggle paths container, needs binding
+ * Change max depths
  */
-PathsExplorer.prototype.paths = function (checked) {
-	if (checked) {
-		this.setStatus('Showing paths', 3);
-	} else {
-		this.setStatus('Paths hidden', 3);
-	} 
-}
+PathsExplorer.prototype.maxDepthChange = function (value) {
+	this.setStatus('Max depts changed to ' + value, 3);
+	this.maxDepth = value;
+	this.walkAnimate();
+};
 
 /**
- * Toggle logs, needs binding
+ * Change max visited
  */
-PathsExplorer.prototype.logs = function (checked) {
-	if (checked) {
-		this.setStatus('Showing logs', 3);
-	} else {
-		this.setStatus('Logs hidden', 3);
-	} 
-}
+PathsExplorer.prototype.maxVisitedChange = function (value) {
+	this.setStatus('Max visited changed to ' + value, 3);
+	this.maxVisited = value;
+	this.walkAnimate();
+};
 
+/**
+ * Add a button to the toolbar, using a encoded SVG image, 
+ * similar src\main\webapp\js\grapheditor\Editor.js images
+ * 
+ * <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#000000">
+ *    <path d="M240-760L760-480L240-200Z" />
+ * </svg>
+ */
+PathsExplorer.prototype.addToolbarButton = function (toolbar) {
+	const toolbarImage = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGhlaWdodD0iMjRweCIgdmlld0JveD0iMCAtOTYwIDk2MCA5NjAiIHdpZHRoPSIyNHB4IiBmaWxsPSIjMDAwMDAwIj48cGF0aCBkPSJNMjQwLTc2MEw3NjAtNDgwTDI0MC0yMDBaIiAvPjwvc3ZnPg==';
+	var pathsButton = toolbar.editorUi.addButton(toolbarImage, mxResources.get('paths'), mxUtils.bind(toolbar, function () {
+		new PathsExplorer(toolbar.editorUi.editor.graph).openDialog();
+	}), toolbar.container);
+	pathsButton.setAttribute('data-min-width', toolbar.minWidth - 120);
+};
 
 /**
  * Opens a full-screen modal dialog and renders a read-only copy 
@@ -253,30 +279,23 @@ PathsExplorer.prototype.logs = function (checked) {
  * `mxCodec`
  */
 PathsExplorer.prototype.openDialog = function () {
+	this.container = this.createContainer(this.sourceGraph);
 
-	if (!this.container) {
-		this.container = this.createContainer(this.sourceGraph);
-	}
+	this.graphContainer = this.createGraphContainer();
+	this.container.appendChild(this.graphContainer);
 
-	if (!this.graphContainer) {
-		this.graphContainer = this.createGraphContainer();
-		this.container.appendChild(this.graphContainer);
+	const actions = this.createActions(this.playChange, this.walkChange, this.close);
+	this.container.appendChild(actions);
 
-		const actions = this.createActions(this.play, this.walk, this.close);
-		this.container.appendChild(actions);
+	const parameters = this.createParameters(this.statsChange, this.routesChange, this.maxDepthChange, this.maxVisitedChange);
+	this.container.appendChild(parameters);
 
-		const parameters = this.createParameters();
-		this.container.appendChild(parameters);
+	window.addEventListener('keydown', this.handleKeys, true);
 
-		window.addEventListener('keydown', this.handleKeys, true);
-	}
+	this.graph = this.createGraph(this.graphContainer, this.sourceGraph);
+	this.fitAndCenter(this.graph);
 
-	if (!this.graph) {
-		this.graph = this.createGraph(this.graphContainer, this.sourceGraph);
-		this.fitAndCenter(this.graph);
-
-		this.setStatus('Ready to play', 3); // for 3 seconds 
-	}
+	this.setStatus('Ready to play', 3);
 };
 
 /**
@@ -341,142 +360,158 @@ PathsExplorer.prototype.createActions = function (play, walk, close) {
 	const status = this.createStatus(mxResources.get('paths-explorer-status'));
 	actions.appendChild(status);
 
-	const playButton = this.createButton('\u25b6', mxResources.get('play'), play);
+	const playButton = this.createButton('pePlay', '\u25b6', mxResources.get('play'), play);
 	actions.appendChild(playButton);
 
-	const walkButton = this.createButton('\u21BB', mxResources.get('walk'), walk);
-	actions.appendChild(walkButton);	
+	const walkButton = this.createButton('peWalk', '\u21BB', mxResources.get('walk'), walk);
+	actions.appendChild(walkButton);
 
-	// const statButton = this.createButton('#', mxResources.get('stats'), stat);
-	// actions.appendChild(statButton);
-
-	// const routeButton = this.createButton('\u21D2', mxResources.get('routes'), route);
-	// actions.appendChild(routeButton);
-
-	const closeButton = this.createButton('\u2715', mxResources.get('close'), close);
+	const closeButton = this.createButton('peClose', '\u2715', mxResources.get('close'), close);
 	actions.appendChild(closeButton);
 
 	return actions;
 };
 
 /**
- * Creates the parameters top right
+ * Creates parameters
  */
-PathsExplorer.prototype.createParameters = function () {
-	const parameters = document.createElement('div');
-	parameters.classList.add('geFormatContent');
-	parameters.style.position = 'absolute';
-	parameters.style.right = '6px';
-	parameters.style.top = '48px';
+PathsExplorer.prototype.createParameters = function (statsChange, routesChange, maxDepthChange, maxVisitedChange) {
+	const content = document.createElement('div');
+	content.classList.add('geFormatContent');
+	content.style.position = 'absolute';
+	content.style.right = '6px';
+	content.style.top = '48px';
 
-	const parameterSection = document.createElement('div');
-	parameterSection.classList.add('geFormatSection');
-	parameters.appendChild(parameterSection);
+	const section = this.createSection('Parameters');
+	content.appendChild(section);
 
-	const checkboxParamenter = this.createParameterCheckbox2('peStatCheckbox', 'Stats', this.stat, 'peRouteCheckbox', 'Routes', this.route);
-	parameterSection.appendChild(checkboxParamenter);
+	const checkBoxEntry = this.createEntry('Checkbox');
+	this.createCheckbox(checkBoxEntry, 'peRouteCheckbox', 'Routes', routesChange);
+	this.createCheckbox(checkBoxEntry, 'peStatCheckbox', 'Stats', statsChange);
+	section.appendChild(checkBoxEntry);
 
-	const checkboxParamenterLogs = this.createParameterCheckbox2('pePathsCheckbox', 'Paths', this.paths, 'peLogCheckbox', 'Logs', this.logs);
-	parameterSection.appendChild(checkboxParamenterLogs);
+	const maxDepthEntry = this.createEntry("Max depth per path");
+	this.createInputIntStepper(maxDepthEntry, 'peMaxDepthInput', 'Max depth', maxDepthChange, this.maxDepth, 1, 999);
+	section.appendChild(maxDepthEntry);
 
-	const maxDepthParameter = this.createParameterInput('peMaxDepthInput', 'Max depth');
-	parameterSection.appendChild(maxDepthParameter);
+	const maxVistedEntry = this.createEntry('Max visited per node');
+	this.createInputIntStepper(maxVistedEntry, 'peMaxVisitedInput', 'Max visited', maxVisitedChange, this.maxVisited, 1, 999);
+	section.appendChild(maxVistedEntry);
 
-	const maxVistedParameter = this.createParameterInput('peMaxVisitedInput', 'Max visited');
-	parameterSection.appendChild(maxVistedParameter);
-
-	return parameters;
+	return content;
 };
 
 /**
- * Creates 2 inline paremeter checkbox
+ * Creates an section for entries
  */
-PathsExplorer.prototype.createParameterCheckbox2 = function (id, label, funct, id2, label2, funct2) {
-	const parameterEntry = document.createElement('div');
-	parameterEntry.classList.add('geFormatEntry');
-	parameterEntry.setAttribute('title', mxResources.get('parameters'));
-	parameterEntry.setAttribute('aria-label', mxResources.get('parameters'));
+PathsExplorer.prototype.createSection = function (label) {
+	const section = document.createElement('div');
+	section.classList.add('geFormatSection');
+	section.setAttribute('title', mxResources.get(label));
+	section.setAttribute('aria-label', mxResources.get(label));
+	return section;
+}
 
-	const parameterInput = document.createElement('input');
-	parameterInput.id = id;
-	parameterInput.type = 'checkbox';
-	parameterInput.style.fontSize = '12px';
-	parameterEntry.appendChild(parameterInput);
+/**
+ * Creates an entry for inputs
+ */
+PathsExplorer.prototype.createEntry = function (label) {
+	const entry = document.createElement('div');
+	entry.classList.add('geFormatEntry');
+	entry.setAttribute('title', mxResources.get(label));
+	entry.setAttribute('aria-label', mxResources.get(label));
+	return entry;
+}
 
-	mxEvent.addListener(parameterInput, 'change', function (evt) {
-		funct(evt.target.checked);
-		mxEvent.consume(evt);
+/**
+ * Create a checkbox in an entry
+ */
+PathsExplorer.prototype.createCheckbox = function (entry, id, name, change) {
+	const input = document.createElement('input');
+	input.id = id;
+	input.type = 'checkbox';
+	input.style.fontSize = '12px';
+	input.style.margin = '0 4px 0 0';
+	entry.appendChild(input);
+
+	mxEvent.addListener(input, 'change', function (event) {
+		change(event.target.checked);
+		mxEvent.consume(event);
 	});
 
-	const parameterLabel = document.createElement('span');
-	parameterLabel.id = id + 'Label';
-	parameterLabel.innerHTML = label;
-	parameterLabel.style.fontSize = '12px';
-	parameterLabel.style.color = '#a0a0a0';
-	parameterEntry.appendChild(parameterLabel);
+	const label = document.createElement('span');
+	label.id = id + 'Label';
+	label.innerHTML = mxResources.get(name);
+	label.style.fontSize = '12px';
+	label.style.color = '#a0a0a0';
+	label.style.margin = '0 4px 0 0';
+	entry.appendChild(label);
 
-	const parameterInput2 = document.createElement('input');
-	parameterInput2.id = id2;
-	parameterInput2.type = 'checkbox';
-	parameterInput2.style.fontSize = '12px';
-	parameterInput2.style.marginLeft = '10px';
-	parameterEntry.appendChild(parameterInput2);
-
-	mxEvent.addListener(parameterInput2, 'change', function (evt) {
-		funct2(evt.target.checked);
-		mxEvent.consume(evt);
-	});
-
-	const parameterLabel2 = document.createElement('span');
-	parameterLabel2.id = id2 + 'Label';
-	parameterLabel2.innerHTML = label2;
-	parameterLabel2.style.fontSize = '12px';
-	parameterLabel2.style.color = '#a0a0a0';
-	parameterEntry.appendChild(parameterLabel2);
-
-	return parameterEntry;
+	return input;
 };
 
 /**
- * Creates a parameter input
+ * Create a input stepper in an entry
  */
-PathsExplorer.prototype.createParameterInput = function (id, label) {
-	const parameterEntry = document.createElement('div');
-	parameterEntry.classList.add('geFormatEntry');
-	parameterEntry.setAttribute('title', mxResources.get('parameters'));
-	parameterEntry.setAttribute('aria-label', mxResources.get('parameters'));
+PathsExplorer.prototype.createInputIntStepper = function (entry, id, name, change, init, min, max) {
+	const label = document.createElement('div');
+	label.id = id + 'Label';
+	label.innerHTML = mxResources.get(name);
+	label.style.fontSize = '12px';
+	label.style.width = '74px';
+	label.style.color = '#a0a0a0';
+	entry.appendChild(label);
 
-	const parameterLabel = document.createElement('div');
-	parameterLabel.id = id + 'Label';
-	parameterLabel.innerHTML = label;
-	parameterLabel.style.fontSize = '12px';
-	parameterLabel.style.width = '76px';
-	parameterLabel.style.color = '#a0a0a0';
-	parameterEntry.appendChild(parameterLabel);
+	const input = document.createElement('input');
+	input.id = id;
+	input.type = 'text';
+	input.style.fontSize = '12px';
+	input.style.width = '30px';
+	input.style.height = '20px';
+	input.value = init;
+	entry.appendChild(input);
 
-	const parameterInput = document.createElement('input');
-	parameterInput.style.fontSize = '12px';
-	parameterInput.style.width = '30px';
-	parameterInput.style.height = '20px';
-	parameterEntry.appendChild(parameterInput);
+	mxEvent.addListener(input, 'input', function (event) {
+		event.target.value = parseInt(event.target.value.replace(/\D/g, ''));
+		change(event.target.value);
+		mxEvent.consume(event);
+	});
 
-	const paramenterStepper = document.createElement('div');
-	paramenterStepper.classList.add('geBtnStepper');
-	parameterEntry.appendChild(paramenterStepper);
+	const stepper = document.createElement('div');
+	stepper.classList.add('geBtnStepper');
+	entry.appendChild(stepper);
 
-	const paramenterStepperUp = document.createElement('div');
-	paramenterStepperUp.style.height = '9px';
-	paramenterStepperUp.style.width = '10px';
-	paramenterStepperUp.style.backgroundImage = 'url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGhlaWdodD0iMjRweCIgdmlld0JveD0iMCAtOTYwIDk2MCA5NjAiIHdpZHRoPSIyNHB4IiBmaWxsPSIjMDAwMDAwIj48cGF0aCBkPSJtMjgwLTQwMCAyMDAtMjAwIDIwMCAyMDBIMjgwWiIvPjwvc3ZnPg==")';
-	paramenterStepper.appendChild(paramenterStepperUp);
+	const stepperUp = document.createElement('div');
+	stepperUp.style.height = '9px';
+	stepperUp.style.width = '10px';
+	stepperUp.style.backgroundImage = 'url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGhlaWdodD0iMjRweCIgdmlld0JveD0iMCAtOTYwIDk2MCA5NjAiIHdpZHRoPSIyNHB4IiBmaWxsPSIjMDAwMDAwIj48cGF0aCBkPSJtMjgwLTQwMCAyMDAtMjAwIDIwMCAyMDBIMjgwWiIvPjwvc3ZnPg==")';
+	stepper.appendChild(stepperUp);
 
-	const paramenterStepperDown = document.createElement('div');
-	paramenterStepperDown.style.height = '9px';
-	paramenterStepperDown.style.width = '10px';
-	paramenterStepperDown.style.backgroundImage = 'url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGhlaWdodD0iMjRweCIgdmlld0JveD0iMCAtOTYwIDk2MCA5NjAiIHdpZHRoPSIyNHB4IiBmaWxsPSIjMDAwMDAwIj48cGF0aCBkPSJNNDgwLTM2MCAyODAtNTYwaDQwMEw0ODAtMzYwWiIvPjwvc3ZnPg==")';
-	paramenterStepper.appendChild(paramenterStepperDown);
+	mxEvent.addListener(stepperUp, 'click', function (event) {
+		const value = parseInt(input.value.replace(/\D/g, ''));
+		if (!isNaN(value) && value < max) {
+			input.value = value + 1;
+			change(input.value);
+		}
+		mxEvent.consume(event);
+	});
 
-	return parameterEntry;
+	const stepperDown = document.createElement('div');
+	stepperDown.style.height = '9px';
+	stepperDown.style.width = '10px';
+	stepperDown.style.backgroundImage = 'url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGhlaWdodD0iMjRweCIgdmlld0JveD0iMCAtOTYwIDk2MCA5NjAiIHdpZHRoPSIyNHB4IiBmaWxsPSIjMDAwMDAwIj48cGF0aCBkPSJNNDgwLTM2MCAyODAtNTYwaDQwMEw0ODAtMzYwWiIvPjwvc3ZnPg==")';
+	stepper.appendChild(stepperDown);
+
+	mxEvent.addListener(stepperDown, 'click', function (event) {
+		const value = parseInt(input.value.replace(/\D/g, ''));
+		if (!Number.isNaN(value) && value > min) {
+			input.value = value - 1;
+			change(input.value);
+		}
+		mxEvent.consume(event);
+	});
+
+	return input
 };
 
 /**
@@ -547,16 +582,16 @@ PathsExplorer.prototype.createGraph = function (graphContainer, sourceGraph) {
  * Needs binding because it use `this.container` and `this.close`. Depends
  * on external `mxUtils` and `mxEvent`
  */
-PathsExplorer.prototype.handleKeys = function (evt) {
+PathsExplorer.prototype.handleKeys = function (event) {
 	const active = document.activeElement;
 
-	if (!mxEvent.isControlDown(evt) && !mxEvent.isMetaDown(evt)) {
-		if (evt.keyCode == 27 /* Escape */) {
+	if (!mxEvent.isControlDown(event) && !mxEvent.isMetaDown(event)) {
+		if (event.keyCode == 27 /* Escape */) {
 			this.close();
-			mxEvent.consume(evt);
+			mxEvent.consume(event);
 			return true;
-		} else if (evt.keyCode == 9 && !mxEvent.isControlDown(evt) &&
-			!mxEvent.isMetaDown(evt) && !mxEvent.isAltDown(evt)) {
+		} else if (event.keyCode == 9 && !mxEvent.isControlDown(event) &&
+			!mxEvent.isMetaDown(event) && !mxEvent.isAltDown(event)) {
 
 			const buttons = [];
 			const buttonElements = this.container.getElementsByTagName('button');
@@ -570,17 +605,17 @@ PathsExplorer.prototype.handleKeys = function (evt) {
 			if (buttons.length > 0) {
 				const n = buttons.length;
 				const i = mxUtils.indexOf(buttons, active);
-				const back = mxEvent.isShiftDown(evt);
+				const back = mxEvent.isShiftDown(event);
 				buttons[(i < 0) ? ((back) ? n - 1 : 0) :
 					(i + ((back) ? n - 1 : 1)) % n].focus();
 			}
-			mxEvent.consume(evt);
+			mxEvent.consume(event);
 			return true;
 		}
-		else if ((evt.keyCode == 13 || evt.keyCode == 32) && active &&
+		else if ((event.keyCode == 13 || event.keyCode == 32) && active &&
 			active.nodeName == 'BUTTON' && this.container.contains(active)) {
 			active.click();
-			mxEvent.consume(evt);
+			mxEvent.consume(event);
 			return true;
 		}
 	}
@@ -593,22 +628,19 @@ PathsExplorer.prototype.handleKeys = function (evt) {
  * and `this.container.parentNode.removeChild(this.container);`
  */
 PathsExplorer.prototype.close = function () {
-	if (!this.closed) {
-		this.closed = true;
 
-		window.removeEventListener('keydown', this.handleKeys, true);
+	window.removeEventListener('keydown', this.handleKeys, true);
 
-		if (this.graph) {
-			this.graph.destroy();
-		} else {
-			console.warn('could not remove Paths Explorer graph');
-		}
+	if (this.graph) {
+		this.graph.destroy();
+	} else {
+		console.warn('could not remove Paths Explorer graph');
+	}
 
-		if (this.container && this.container.parentNode) {
-			this.container.parentNode.removeChild(this.container);
-		} else {
-			console.warn('could not remove Paths Explorer contaner');
-		}
+	if (this.container && this.container.parentNode) {
+		this.container.remove();
+	} else {
+		console.warn('could not remove Paths Explorer contaner');
 	}
 };
 
@@ -621,9 +653,9 @@ PathsExplorer.prototype.clearStatus = function () {
 		return null;
 	}
 
-	if (this.statusTimeout !== null) {
-		clearTimeout(this.statusTimeout);
-		this.statusTimeout = null;
+	if (this.status !== null) {
+		clearTimeout(this.status);
+		this.status = null;
 	}
 
 	statusMessage.textContent = '';
@@ -640,17 +672,17 @@ PathsExplorer.prototype.setStatus = function (message, timeout, timeoutMessage) 
 		return null;
 	}
 
-	if (this.statusTimeout !== null) {
-		clearTimeout(this.statusTimeout);
-		this.statusTimeout = null;
+	if (this.status !== null) {
+		clearTimeout(this.status);
+		this.status = null;
 	}
 
 	statusMessage.innerHTML = message ? message : '';
 
 	if (timeout && timeout > 0) {
-		this.statusTimeout = setTimeout(() => {
+		this.status = setTimeout(() => {
 			statusMessage.innerHTML = timeoutMessage ? timeoutMessage : '';
-			this.statusTimeout = null;
+			this.status = null;
 		}, Math.round(timeout * 1000));
 	}
 
@@ -688,8 +720,9 @@ PathsExplorer.prototype.createStatus = function (title) {
  * also used for the controls of presentation mode. The title is the name of
  * the button for assistive technologies. Depends on `mxUtils` and `mxEvent`
  */
-PathsExplorer.prototype.createButton = function (text, title, funct) {
+PathsExplorer.prototype.createButton = function (id, text, title, click) {
 	const button = document.createElement('button');
+	button.id = id;
 	button.setAttribute('type', 'button');
 	button.style.width = '36px';
 	button.style.height = '36px';
@@ -711,6 +744,7 @@ PathsExplorer.prototype.createButton = function (text, title, funct) {
 	button.setAttribute('aria-label', title);
 
 	const label = document.createElement('span');
+	label.id = id + 'Label';
 	label.setAttribute('aria-hidden', 'true');
 	mxUtils.write(label, text);
 	button.appendChild(label);
@@ -725,16 +759,16 @@ PathsExplorer.prototype.createButton = function (text, title, funct) {
 		button.style.outline = '';
 	});
 
-	mxEvent.addListener(button, 'click', function (evt) {
-		funct(evt);
-		mxEvent.consume(evt);
+	mxEvent.addListener(button, 'click', function (event) {
+		click(event);
+		mxEvent.consume(event);
 	});
 
 	// Keeps the gestures of the diagram behind the button from starting. The
 	// default action is kept: a consumed touchstart suppresses the click in
 	// iOS, where mxClient.IS_POINTER is false and touch events are used.
-	mxEvent.addGestureListeners(button, function (evt) {
-		evt.stopPropagation();
+	mxEvent.addGestureListeners(button, function (event) {
+		event.stopPropagation();
 	});
 
 	// No double tap zoom for quick taps
@@ -1191,58 +1225,57 @@ PathsExplorer.prototype.animatePlayPathArrays = function (svgElement, playPathAr
 	if (!groupElement) {
 		groupElement = svgElement;
 	}
-	if (groupElement) {
-		var playGroupElement = groupElement.querySelector('g[data-cell-id="paths-explorer-play"]');
-		if (!playGroupElement) {
-			playGroupElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-			playGroupElement.setAttribute('data-cell-id', 'paths-explorer-play');
-			groupElement.appendChild(playGroupElement);
-		} else {
-			svgElement.setCurrentTime(0);
-			return false;
-		}
 
-		const defsElement = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
-		for (var index = 0; index < paths.length; index++) {
-			const path = paths[index];
-
-			const pathElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-			pathElement.setAttribute('id', 'paths-explorer-play-' + index + '-path');
-			pathElement.setAttribute('d', path);
-			defsElement.appendChild(pathElement);
-		}
-		playGroupElement.appendChild(defsElement);
-
-		const playElements = [];
-		for (var index = 0; index < paths.length; index++) {
-			const duration = index < durations.length ? durations[index] : durations[durations.length];
-
-			const playElement = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-			playElement.setAttribute('data-cell-id', 'paths-explorer-play-' + index);
-			playElement.setAttribute('r', '5');
-			playElement.setAttribute('fill', '#ef4444');
-
-			const animateMotionElement = document.createElementNS('http://www.w3.org/2000/svg', 'animateMotion');
-			animateMotionElement.setAttribute('dur', duration + 's');
-			animateMotionElement.setAttribute('repeatCount', '1');
-			animateMotionElement.setAttribute('fill', 'freeze');
-			animateMotionElement.setAttribute('rotate', 'auto');
-
-			const mpathElement = document.createElementNS('http://www.w3.org/2000/svg', 'mpath');
-			mpathElement.setAttribute('href', '#paths-explorer-play-' + index + '-path');
-
-			animateMotionElement.appendChild(mpathElement);
-			playElement.appendChild(animateMotionElement);
-			playElements.push(playElement);
-		}
-
+	var playGroupElement = groupElement.querySelector('g[data-cell-id="paths-explorer-play"]');
+	if (!playGroupElement) {
+		playGroupElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+		playGroupElement.setAttribute('data-cell-id', 'paths-explorer-play');
+		groupElement.appendChild(playGroupElement);
+	} else {
 		svgElement.setCurrentTime(0);
-		for (var index = 0; index < playElements.length; index++) {
-			playGroupElement.appendChild(playElements[index]);
-		}
-		return true;
+		return false;
 	}
-	return false;
+
+	const defsElement = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+	for (var index = 0; index < paths.length; index++) {
+		const path = paths[index];
+
+		const pathElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+		pathElement.setAttribute('id', 'paths-explorer-play-' + index + '-path');
+		pathElement.setAttribute('d', path);
+		defsElement.appendChild(pathElement);
+	}
+	playGroupElement.appendChild(defsElement);
+
+	const playElements = [];
+	for (var index = 0; index < paths.length; index++) {
+		const duration = index < durations.length ? durations[index] : durations[durations.length];
+
+		const playElement = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+		playElement.setAttribute('data-cell-id', 'paths-explorer-play-' + index);
+		playElement.setAttribute('r', '5');
+		playElement.setAttribute('fill', '#ef4444');
+
+		const animateMotionElement = document.createElementNS('http://www.w3.org/2000/svg', 'animateMotion');
+		animateMotionElement.setAttribute('dur', duration + 's');
+		animateMotionElement.setAttribute('repeatCount', '1');
+		animateMotionElement.setAttribute('fill', 'freeze');
+		animateMotionElement.setAttribute('rotate', 'auto');
+
+		const mpathElement = document.createElementNS('http://www.w3.org/2000/svg', 'mpath');
+		mpathElement.setAttribute('href', '#paths-explorer-play-' + index + '-path');
+
+		animateMotionElement.appendChild(mpathElement);
+		playElement.appendChild(animateMotionElement);
+		playElements.push(playElement);
+	}
+
+	svgElement.setCurrentTime(0);
+	for (var index = 0; index < playElements.length; index++) {
+		playGroupElement.appendChild(playElements[index]);
+	}
+	return true;
+
 };
 
 /**
