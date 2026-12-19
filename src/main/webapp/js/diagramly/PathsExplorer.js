@@ -58,45 +58,6 @@ PathsExplorer.prototype.statLabelColorMaxDepth = '#f64f4f';
 PathsExplorer.prototype.statLabelColorMaxVisited = '#fb0000';
 
 /**
- * Get the SVG element
- */
-PathsExplorer.prototype.getSvgElement = function () {
-	if (this.graphContainer === null) {
-		return null;
-	}
-	const svgElement = this.graphContainer.querySelector('svg');
-	if (svgElement !== null) {
-		return svgElement;
-	}
-	return null;
-}
-
-/**
- * Has SVG element
- */
-PathsExplorer.prototype.hasSvgElement = function () {
-	if (this.graphContainer === null) {
-		return false;
-	}
-	const svgElement = this.graphContainer.querySelector('svg');
-	if (svgElement !== null) {
-		return true;
-	}
-	return false;
-}
-
-/**
- * Get root element of SVG
- */
-PathsExplorer.prototype.getRootElement = function (svgElement) {
-	var rootElement = svgElement.querySelector('svg>g');
-	if (!rootElement) {
-		rootElement = svgElement;
-	}
-	return rootElement;
-}
-
-/**
  * Detect graph pan and zoom
  */
 PathsExplorer.prototype.graphChange = function () {
@@ -779,76 +740,20 @@ PathsExplorer.prototype.close = function () {
 	}
 };
 
+
 /**
- * Clear the status message, needs binding because of `this.statusTiemoutId`
+ * Get the SVG element
  */
-PathsExplorer.prototype.clearStatus = function () {
-	const statusMessage = document.getElementById('#peStatusMessage');
-	if (!statusMessage) {
+PathsExplorer.prototype.getSvgElement = function () {
+	if (this.graphContainer === null) {
 		return null;
 	}
-
-	if (this.status !== null) {
-		clearTimeout(this.status);
-		this.status = null;
+	const svgElement = this.graphContainer.querySelector('svg');
+	if (svgElement !== null) {
+		return svgElement;
 	}
-
-	statusMessage.textContent = '';
 	return null;
-};
-
-/**
- * Set the status message, return null no status message, needs binding because of 
- * `this.statusTiemoutId`
- */
-PathsExplorer.prototype.setStatus = function (message, timeout, timeoutMessage) {
-	const statusMessage = document.getElementById('peStatusMessage');
-	if (!statusMessage) {
-		return null;
-	}
-
-	if (this.status !== null) {
-		clearTimeout(this.status);
-		this.status = null;
-	}
-
-	statusMessage.innerHTML = message ? message : '';
-
-	if (timeout && timeout > 0) {
-		this.status = setTimeout(() => {
-			statusMessage.innerHTML = timeoutMessage ? timeoutMessage : '';
-			this.status = null;
-		}, Math.round(timeout * 1000));
-	}
-
-	return message;
-};
-
-/**
- * Creates status container similar to button.
- */
-PathsExplorer.prototype.createStatus = function (title) {
-	const status = document.createElement('div');
-	status.classList.add('geStatus');
-	// statusContainer.style.width = '36px';
-	status.style.height = '36px';
-	status.style.margin = '0';
-	status.style.padding = '0';
-	status.style.display = 'flex';
-	status.style.alignItems = 'left';
-	status.style.justifyContent = 'left';
-	status.style.borderRadius = '10px';
-	status.style.fontFamily = 'inherit';
-	status.style.fontSize = '12px';
-	status.setAttribute('title', title);
-	status.setAttribute('aria-label', title);
-
-	const statusMessage = document.createElement('div');
-	statusMessage.id = 'peStatusMessage';
-	status.appendChild(statusMessage);
-
-	return status;
-};
+}
 
 /**
  * Creates a round button with the given text or node, title and handler,
@@ -921,20 +826,99 @@ PathsExplorer.prototype.isReducedMotion = function () {
 };
 
 /**
- * Fast strip HTML tags for labels, also non-breaking space entities
- * and placeholders 
-*/
-PathsExplorer.prototype.fastStripHtml = function (html) {
-	if (html && html.length && html.length > 0) {
-		return html
-			.replace(/<[^>]*>/g, ' ')        // strip HTML tags
-			.replace(/&nbsp;|&#160;/gi, ' ') // replace non-breaking space entities
-			.replace(/%[^%]*%/g, ' ')        // placeholders
-			.replace(/\s+/g, ' ')            // collapse repeated whitespace
-			.trim();
+ * Has SVG element
+ */
+PathsExplorer.prototype.hasSvgElement = function () {
+	if (this.graphContainer === null) {
+		return false;
+	}
+	const svgElement = this.graphContainer.querySelector('svg');
+	if (svgElement !== null) {
+		return true;
+	}
+	return false;
+}
+
+/**
+ * Get root element of SVG
+ */
+PathsExplorer.prototype.getRootElement = function (svgElement) {
+	var rootElement = svgElement.querySelector('svg>g');
+	if (!rootElement) {
+		rootElement = svgElement;
+	}
+	return rootElement;
+}
+
+/**
+ * Clear the status message, needs binding because of `this.statusTiemoutId`
+ */
+PathsExplorer.prototype.clearStatus = function () {
+	const statusMessage = document.getElementById('#peStatusMessage');
+	if (!statusMessage) {
+		return null;
 	}
 
+	if (this.status !== null) {
+		clearTimeout(this.status);
+		this.status = null;
+	}
+
+	statusMessage.textContent = '';
 	return null;
+};
+
+/**
+ * Set the status message, return null no status message, needs binding because of 
+ * `this.statusTiemoutId`
+ */
+PathsExplorer.prototype.setStatus = function (message, timeout, timeoutMessage) {
+	const statusMessage = document.getElementById('peStatusMessage');
+	if (!statusMessage) {
+		return null;
+	}
+
+	if (this.status !== null) {
+		clearTimeout(this.status);
+		this.status = null;
+	}
+
+	statusMessage.innerHTML = message ? message : '';
+
+	if (timeout && timeout > 0) {
+		this.status = setTimeout(() => {
+			statusMessage.innerHTML = timeoutMessage ? timeoutMessage : '';
+			this.status = null;
+		}, Math.round(timeout * 1000));
+	}
+
+	return message;
+};
+
+/**
+ * Creates status container similar to button.
+ */
+PathsExplorer.prototype.createStatus = function (title) {
+	const status = document.createElement('div');
+	status.classList.add('geStatus');
+	// statusContainer.style.width = '36px';
+	status.style.height = '36px';
+	status.style.margin = '0';
+	status.style.padding = '0';
+	status.style.display = 'flex';
+	status.style.alignItems = 'left';
+	status.style.justifyContent = 'left';
+	status.style.borderRadius = '10px';
+	status.style.fontFamily = 'inherit';
+	status.style.fontSize = '12px';
+	status.setAttribute('title', title);
+	status.setAttribute('aria-label', title);
+
+	const statusMessage = document.createElement('div');
+	statusMessage.id = 'peStatusMessage';
+	status.appendChild(statusMessage);
+
+	return status;
 };
 
 /**
@@ -965,6 +949,33 @@ PathsExplorer.prototype.getLabelValue = function (value) {
 		}
 	}
 	return null;
+};
+
+/**
+ * Fast strip HTML tags for labels, also non-breaking space entities
+ * and placeholders 
+*/
+PathsExplorer.prototype.fastStripHtml = function (html) {
+	if (html && html.length && html.length > 0) {
+		return html
+			.replace(/<[^>]*>/g, ' ')        // strip HTML tags
+			.replace(/&nbsp;|&#160;/gi, ' ') // replace non-breaking space entities
+			.replace(/%[^%]*%/g, ' ')        // placeholders
+			.replace(/\s+/g, ' ')            // collapse repeated whitespace
+			.trim();
+	}
+
+	return null;
+};
+
+/**
+ * Get path maps lazy
+ */
+PathsExplorer.prototype.getPathMaps = function (mxGraphModel) {
+	if (this.pathMaps === null) {
+		this.pathMaps = this.createPathMaps(mxGraphModel);
+	}
+	return this.pathMaps;
 };
 
 /**
@@ -1084,6 +1095,16 @@ PathsExplorer.prototype.createNode = function (id, label, style, order, path = n
 		'sources': [],
 		'targets': []
 	};
+};
+
+/**
+ * Get path arrays lazy
+ */
+PathsExplorer.prototype.getPathArrays = function (pathMaps, maxDepth, maxVisited) {
+	if (this.pathArrays === null) {
+		this.pathArrays = this.walkPathMaps(pathMaps, maxDepth, maxVisited);
+	}
+	return this.pathArrays;
 };
 
 /**
@@ -1218,6 +1239,16 @@ PathsExplorer.prototype.getLinearPathArrays = function (pathsArrays) {
 	}
 	return linearPathArrays;
 }
+
+/**
+ * Get play path arrays lazy
+ */
+PathsExplorer.prototype.getPlayPathArrays = function (pathArrays, duration, speed) {
+	if (this.playPathArrays === null) {
+		this.playPathArrays = this.createPlayPathArrays(pathArrays, duration, speed);
+	}
+	return this.playPathArrays;
+};
 
 /**
  * Create play path arrays
@@ -1415,6 +1446,92 @@ PathsExplorer.prototype.animatePlayPathArrays = function (svgElement, playPathAr
 };
 
 /**
+ * Get route path arrays lazy
+ */
+PathsExplorer.prototype.getRoutePathArrays = function (pathArrays) {
+	if (this.routePathArrays === null) {
+		this.routePathArrays = this.createRoutePathArrays(pathArrays);
+	}
+	return this.routePathArrays;
+};
+
+/**
+ * Create a shortest and longest route paths from edges
+*/
+PathsExplorer.prototype.createRoutePathArrays = function (pathArrays) {
+	const edgePaths = this.getEdgeArrays(pathArrays);
+
+	var shortestRoutes = [edgePaths[0]];
+	var shortestRouteLength = edgePaths[0].length;
+
+	var longestRoutes = [edgePaths[0]];
+	var longestRouteLength = edgePaths[0].length;
+
+	for (var index = 1; index < edgePaths.length; index++) {
+		const edgePath = edgePaths[index];
+
+		if (edgePath.length < shortestRouteLength) {
+			shortestRoutes = [edgePath];
+			shortestRouteLength = edgePath.length;
+		} else if (edgePath.length == shortestRouteLength) {
+			shortestRoutes.push(edgePath);
+		}
+
+		if (edgePath.length > longestRouteLength) {
+			longestRoutes = [edgePath];
+			longestRouteLength = edgePath.length
+		} else if (edgePath.length == longestRouteLength) {
+			longestRoutes.push(edgePath);
+		}
+	}
+
+	const shortestRoutePaths = [];
+	for (let index = 0; index < shortestRoutes.length; index++) {
+		const shortestRoute = shortestRoutes[index];
+		shortestRoutePaths.push(this.createLinearRouteArrays(shortestRoute));
+	}
+	const longestRoutePaths = [];
+	for (let index = 0; index < longestRoutes.length; index++) {
+		const longestRoute = longestRoutes[index];
+		longestRoutePaths.push(this.createLinearRouteArrays(longestRoute));
+	}
+
+	return { 'shortests': shortestRoutePaths, 'longests': longestRoutePaths };
+};
+
+PathsExplorer.prototype.getPathLengths = function (paths) {
+	const pathLengths = [];
+	for (let index = 0; index < paths.length; index++) {
+		const path = paths[index];
+		pathLengths.push(path.length);
+	}
+	return pathLengths;
+}
+
+/**
+ * Create a linear route path form a arrays. Supports path arrays, node arrays, or edge arrays.
+ * Path are interrupted, respecting intermediate moves, contrary to play arrays where 
+ * dots move continually over nodes and edges.
+*/
+PathsExplorer.prototype.createLinearRouteArrays = function (arrays) {
+	const paths = [];
+	for (var index = 0; index < arrays.length; index++) {
+		const array = arrays[index];
+		if (array) {
+			if (typeof array == 'string' && array.trim().length > 0) {
+				paths.push(array);
+			} else if (array.path && typeof array.path == 'string' && array.path.trim().length > 0) {
+				paths.push(array.path);
+			}
+		}
+	}
+	if (paths.length <= 0) {
+		return null;
+	}
+	return paths.join(' ');
+};
+
+/**
  * Remove routes and arrays
 */
 PathsExplorer.prototype.removeRoutePathArrays = function (svgElement) {
@@ -1508,79 +1625,13 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, routePathArr
 };
 
 /**
- * Create a shortest and longest route paths from edges
-*/
-PathsExplorer.prototype.createRoutePathArrays = function (pathArrays) {
-	const edgePaths = this.getEdgeArrays(pathArrays);
-
-	var shortestRoutes = [edgePaths[0]];
-	var shortestRouteLength = edgePaths[0].length;
-
-	var longestRoutes = [edgePaths[0]];
-	var longestRouteLength = edgePaths[0].length;
-
-	for (var index = 1; index < edgePaths.length; index++) {
-		const edgePath = edgePaths[index];
-
-		if (edgePath.length < shortestRouteLength) {
-			shortestRoutes = [edgePath];
-			shortestRouteLength = edgePath.length;
-		} else if (edgePath.length == shortestRouteLength) {
-			shortestRoutes.push(edgePath);
-		}
-
-		if (edgePath.length > longestRouteLength) {
-			longestRoutes = [edgePath];
-			longestRouteLength = edgePath.length
-		} else if (edgePath.length == longestRouteLength) {
-			longestRoutes.push(edgePath);
-		}
+ * Get stat path arrays lazy
+ */
+PathsExplorer.prototype.getStatPathArrays = function (pathArrays) {
+	if (this.statPathArrays === null) {
+		this.statPathArrays = this.createStatPathMaps(pathArrays);
 	}
-
-	const shortestRoutePaths = [];
-	for (let index = 0; index < shortestRoutes.length; index++) {
-		const shortestRoute = shortestRoutes[index];
-		shortestRoutePaths.push(this.createLinearRouteArrays(shortestRoute));
-	}
-	const longestRoutePaths = [];
-	for (let index = 0; index < longestRoutes.length; index++) {
-		const longestRoute = longestRoutes[index];
-		longestRoutePaths.push(this.createLinearRouteArrays(longestRoute));
-	}
-
-	return { 'shortests': shortestRoutePaths, 'longests': longestRoutePaths };
-};
-
-PathsExplorer.prototype.getPathLengths = function (paths) {
-	const pathLengths = [];
-	for (let index = 0; index < paths.length; index++) {
-		const path = paths[index];
-		pathLengths.push(path.length);
-	}
-	return pathLengths;
-}
-
-/**
- * Create a linear route path form a arrays. Supports path arrays, node arrays, or edge arrays.
- * Path are interrupted, respecting intermediate moves, contrary to play arrays where 
- * dots move continually over nodes and edges.
-*/
-PathsExplorer.prototype.createLinearRouteArrays = function (arrays) {
-	const paths = [];
-	for (var index = 0; index < arrays.length; index++) {
-		const array = arrays[index];
-		if (array) {
-			if (typeof array == 'string' && array.trim().length > 0) {
-				paths.push(array);
-			} else if (array.path && typeof array.path == 'string' && array.path.trim().length > 0) {
-				paths.push(array.path);
-			}
-		}
-	}
-	if (paths.length <= 0) {
-		return null;
-	}
-	return paths.join(' ');
+	return this.statPathArrays;
 };
 
 /**
