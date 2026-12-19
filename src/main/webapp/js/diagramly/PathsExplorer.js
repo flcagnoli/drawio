@@ -1469,12 +1469,14 @@ PathsExplorer.prototype.createRoutePathArrays = function (pathArrays) {
 	const shortestRoutePaths = [];
 	for (let index = 0; index < shortestRoutes.length; index++) {
 		const shortestRoute = shortestRoutes[index];
-		shortestRoutePaths.push(this.createLinearRouteArrays(shortestRoute));
+		const shortestEdges = this.uniqueRouteEdges(shortestRoute);
+		shortestRoutePaths.push(this.createLinearRouteArrays(shortestEdges));
 	}
 	const longestRoutePaths = [];
 	for (let index = 0; index < longestRoutes.length; index++) {
 		const longestRoute = longestRoutes[index];
-		longestRoutePaths.push(this.createLinearRouteArrays(longestRoute));
+		const longestEdges = this.uniqueRouteEdges(longestRoute);
+		longestRoutePaths.push(this.createLinearRouteArrays(longestEdges));
 	}
 
 	return { 'shortests': shortestRoutePaths, 'longests': longestRoutePaths };
@@ -1487,6 +1489,20 @@ PathsExplorer.prototype.getPathLengths = function (paths) {
 		pathLengths.push(path.length);
 	}
 	return pathLengths;
+}
+
+/**
+ * Removes repeted edges in a route
+*/
+PathsExplorer.prototype.uniqueRouteEdges = function (route) {
+	const edgeMap = new Map();
+	for (let index = 0; index < route.length; index++) {
+		const edge = route[index];
+		if (!edgeMap.has(edge.id)) {
+			edgeMap.set(edge.id, edge);
+		}
+	}	
+	return Array.from(edgeMap.values());
 }
 
 /**
