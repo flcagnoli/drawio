@@ -58,16 +58,52 @@ PathsExplorer.prototype.statLabelColorMaxDepth = '#f64f4f';
 PathsExplorer.prototype.statLabelColorMaxVisited = '#fb0000';
 
 /**
- * Detect graph pan and zoom
+ * Get the SVG element
  */
-PathsExplorer.prototype.graphChange = function (args) {
-	if (!this.graphContainer) {
-		return;
+PathsExplorer.prototype.getSvgElement = function () {
+	if (this.graphContainer === null) {
+		return null;
 	}
 	const svgElement = this.graphContainer.querySelector('svg');
-	if (!svgElement) {
+	if (svgElement !== null) {
+		return svgElement;
+	}
+	return null;
+}
+
+/**
+ * Has SVG element
+ */
+PathsExplorer.prototype.hasSvgElement = function () {
+	if (this.graphContainer === null) {
+		return false;
+	}
+	const svgElement = this.graphContainer.querySelector('svg');
+	if (svgElement !== null) {
+		return true;
+	}
+	return false;
+}
+
+/**
+ * Get root element of SVG
+ */
+PathsExplorer.prototype.getRootElement = function (svgElement) {
+	var rootElement = svgElement.querySelector('svg>g');
+	if (!rootElement) {
+		rootElement = svgElement;
+	}
+	return rootElement;
+}
+
+/**
+ * Detect graph pan and zoom
+ */
+PathsExplorer.prototype.graphChange = function () {
+	if (!this.hasSvgElement()) {
 		return;
 	}
+	const svgElement = this.getSvgElement();
 
 	console.log('graphChange');
 
@@ -87,13 +123,10 @@ PathsExplorer.prototype.graphChange = function (args) {
  * Pay animations, needs binding
  */
 PathsExplorer.prototype.playChange = function () {
-	if (this.graphContainer === null) {
+	if (!this.hasSvgElement()) {
 		return;
 	}
-	const svgElement = this.graphContainer.querySelector('svg');
-	if (svgElement === null) {
-		return;
-	}
+	const svgElement = this.getSvgElement();
 
 	if (this.walk !== null) {
 		this.removePlayPathArrays(svgElement);
@@ -147,8 +180,8 @@ PathsExplorer.prototype.playChange = function () {
 /**
  * Walk, needs binding
  */
-PathsExplorer.prototype.walkChange = function (checked) {
-	this.playChange(checked);
+PathsExplorer.prototype.walkChange = function () {
+	this.playChange(); // TODO: walk one at time
 }
 
 /**
@@ -208,13 +241,10 @@ PathsExplorer.prototype.clearWalk = function () {
  * Toggle rotues
  */
 PathsExplorer.prototype.routesChange = function (checked) {
-	if (this.graphContainer === null) {
+	if (!this.hasSvgElement()) {
 		return;
 	}
-	const svgElement = this.graphContainer.querySelector('svg');
-	if (svgElement === null) {
-		return;
-	}
+	const svgElement = this.getSvgElement();
 
 	if (!checked) {
 		this.hideRoutePathArrays(svgElement);
@@ -264,13 +294,10 @@ PathsExplorer.prototype.isRoute = function () {
  * Toggle stats
  */
 PathsExplorer.prototype.statsChange = function (checked) {
-	if (this.graphContainer === null) {
+	if (!this.hasSvgElement()) {
 		return;
 	}
-	const svgElement = this.graphContainer.querySelector('svg');
-	if (svgElement === null) {
-		return;
-	}
+	const svgElement = this.getSvgElement();
 
 	if (!checked) {
 		this.hideStatPathMaps(svgElement);
@@ -1307,12 +1334,9 @@ PathsExplorer.prototype.getNodePath = function (svgElement, nodeElement) {
  */
 PathsExplorer.prototype.removePlayPathArrays = function (svgElement) {
 
-	var groupElement = svgElement.querySelector('svg>g');
-	if (!groupElement) {
-		groupElement = svgElement;
-	}
+	var rootElement = this.getRootElement(svgElement);
 
-	var playGeometryElement = groupElement.querySelector('g[data-cell-id="pePlayGeometry"]');
+	var playGeometryElement = rootElement.querySelector('g[data-cell-id="pePlayGeometry"]');
 	if (playGeometryElement !== null) {
 		playGeometryElement.remove();
 		svgElement.setCurrentTime(0);
@@ -1326,24 +1350,21 @@ PathsExplorer.prototype.removePlayPathArrays = function (svgElement) {
  * Toggle play path arrays by adding circles with animations
  */
 PathsExplorer.prototype.animatePlayPathArrays = function (svgElement, playPathArrays) {
-	const paths = playPathArrays.paths;
-	const durations = playPathArrays.durations;
-
-	var groupElement = svgElement.querySelector('svg>g');
-	if (!groupElement) {
-		groupElement = svgElement;
-	}
-
-	var playGeometryElement = groupElement.querySelector('g[data-cell-id="pePlayGeometry"]');
+	var rootElement = this.getRootElement(svgElement);
+		
+	var playGeometryElement = rootElement.querySelector('g[data-cell-id="pePlayGeometry"]');
 	if (!playGeometryElement) {
 		playGeometryElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
 		playGeometryElement.setAttribute('data-cell-id', 'pePlayGeometry');
-		groupElement.appendChild(playGeometryElement);
+		rootElement.appendChild(playGeometryElement);
 	} else {
 		svgElement.setCurrentTime(0);
 		return false;
 	}
 
+	const paths = playPathArrays.paths;
+	const durations = playPathArrays.durations;
+	
 	const defsElement = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
 	for (var index = 0; index < paths.length; index++) {
 		const path = paths[index];
@@ -1398,12 +1419,9 @@ PathsExplorer.prototype.animatePlayPathArrays = function (svgElement, playPathAr
 */
 PathsExplorer.prototype.removeRoutePathArrays = function (svgElement) {
 
-	var groupElement = svgElement.querySelector('svg>g');
-	if (!groupElement) {
-		groupElement = svgElement;
-	}
+	var rootElement = this.getRootElement(svgElement);
 
-	var routeGeometryElement = groupElement.querySelector('g[data-cell-id="peRoutesGeometry"]');
+	var routeGeometryElement = rootElement.querySelector('g[data-cell-id="peRoutesGeometry"]');
 	if (routeGeometryElement) {
 		routeGeometryElement.remove();
 		this.routePathArrays = null;
@@ -1436,12 +1454,9 @@ PathsExplorer.prototype.getRouteStatus = function (routePathArrays) {
 */
 PathsExplorer.prototype.hideRoutePathArrays = function (svgElement) {
 
-	var groupElement = svgElement.querySelector('svg>g');
-	if (!groupElement) {
-		groupElement = svgElement;
-	}
+	var rootElement = this.getRootElement(svgElement);
 
-	var routeGeometryElement = groupElement.querySelector('g[data-cell-id="peRoutesGeometry"]');
+	var routeGeometryElement = rootElement.querySelector('g[data-cell-id="peRoutesGeometry"]');
 	if (routeGeometryElement) {
 		routeGeometryElement.setAttribute('display', 'none');
 	}
@@ -1452,16 +1467,13 @@ PathsExplorer.prototype.hideRoutePathArrays = function (svgElement) {
 */
 PathsExplorer.prototype.showRoutePathArrays = function (svgElement, routePathArrays) {
 
-	var groupElement = svgElement.querySelector('svg>g');
-	if (!groupElement) {
-		groupElement = svgElement;
-	}
+	var rootElement = this.getRootElement(svgElement);
 
-	var routeGeometryElement = groupElement.querySelector('g[data-cell-id="peRoutesGeometry"]');
+	var routeGeometryElement = rootElement.querySelector('g[data-cell-id="peRoutesGeometry"]');
 	if (!routeGeometryElement) {
 		routeGeometryElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
 		routeGeometryElement.setAttribute('data-cell-id', 'peRoutesGeometry');
-		groupElement.prepend(routeGeometryElement);
+		rootElement.prepend(routeGeometryElement);
 	} else {
 		if (routeGeometryElement.hasAttribute('display') && routeGeometryElement.getAttribute('display') === 'none') {
 			routeGeometryElement.removeAttribute('display');
@@ -1921,12 +1933,9 @@ PathsExplorer.prototype.getStatStatus = function (statPathMaps) {
 */
 PathsExplorer.prototype.removeStatPathMaps = function (svgElement) {
 
-	var groupElement = svgElement.querySelector('svg>g');
-	if (!groupElement) {
-		groupElement = svgElement;
-	}
+	var rootElement = this.getRootElement(svgElement);
 
-	const peStatElements = groupElement.querySelectorAll('div.peStat');
+	const peStatElements = rootElement.querySelectorAll('div.peStat');
 	if (peStatElements.length > 0) {
 		for (const peStatElement of peStatElements) {
 			peStatElement.remove();
@@ -1941,12 +1950,9 @@ PathsExplorer.prototype.removeStatPathMaps = function (svgElement) {
 */
 PathsExplorer.prototype.hideStatPathMaps = function (svgElement) {
 
-	var groupElement = svgElement.querySelector('svg>g');
-	if (!groupElement) {
-		groupElement = svgElement;
-	}
+	var rootElement = this.getRootElement(svgElement);
 
-	const peStatElements = groupElement.querySelectorAll('div.peStat');
+	const peStatElements = rootElement.querySelectorAll('div.peStat');
 	if (peStatElements.length > 0) {
 		for (const peStatElement of peStatElements) {
 			peStatElement.hidden = true;
@@ -1959,12 +1965,9 @@ PathsExplorer.prototype.hideStatPathMaps = function (svgElement) {
 */
 PathsExplorer.prototype.showStatPathMaps = function (svgElement, statPathMaps) {
 
-	var groupElement = svgElement.querySelector('svg>g');
-	if (!groupElement) {
-		groupElement = svgElement;
-	}
+	var rootElement = this.getRootElement(svgElement);
 
-	const peStatElements = groupElement.querySelectorAll('div.peStat');
+	const peStatElements = rootElement.querySelectorAll('div.peStat');
 	if (peStatElements.length > 0) {
 		for (const peStatElement of peStatElements) {
 			peStatElement.hidden = false;
@@ -1974,7 +1977,7 @@ PathsExplorer.prototype.showStatPathMaps = function (svgElement, statPathMaps) {
 
 	const statLabelMaps = statPathMaps.labels;
 	for (const [id, visitStat] of statLabelMaps.visits) {
-		const labelElement = groupElement.querySelector('[data-cell-id="' + id + '-label"] foreignObject>div>div>div');
+		const labelElement = rootElement.querySelector('[data-cell-id="' + id + '-label"] foreignObject>div>div>div');
 		if (!labelElement) {
 			continue;
 		}
@@ -2005,7 +2008,7 @@ PathsExplorer.prototype.showStatPathMaps = function (svgElement, statPathMaps) {
 	}
 
 	for (const [id, maxDepthStat] of statLabelMaps.maxDepths) {
-		const labelElement = groupElement.querySelector('[data-cell-id="' + id + '-label"] foreignObject>div>div>div');
+		const labelElement = rootElement.querySelector('[data-cell-id="' + id + '-label"] foreignObject>div>div>div');
 		if (!labelElement) {
 			continue;
 		}
@@ -2031,7 +2034,7 @@ PathsExplorer.prototype.showStatPathMaps = function (svgElement, statPathMaps) {
 	}
 
 	for (const [id, maxVisitedStat] of statLabelMaps.maxVisited) {
-		const labelElement = groupElement.querySelector('[data-cell-id="' + id + '-label"] foreignObject>div>div>div');
+		const labelElement = rootElement.querySelector('[data-cell-id="' + id + '-label"] foreignObject>div>div>div');
 		if (!labelElement) {
 			continue;
 		}
