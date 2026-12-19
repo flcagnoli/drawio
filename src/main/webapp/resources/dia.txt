@@ -3833,3 +3833,6 @@ pressure=Pressure
 cfgPenDrawing=Pen Drawing
 cfgPenDrawingHelp=Pen only and pen pressure for Freehand and Brush on touch screens
 hideOnStart=Hide on start
+paths=Paths
+routes=Routes
+stats=Stats

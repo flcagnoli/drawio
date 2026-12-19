@@ -1,3 +1,10 @@
+16-DEC-2023: PathsExplorer.js
+
+- Add a button to Toolbar.js, just one line at the end of init (src/main/webapp/js/grapheditor/Toolbar.js#L104-L105)
+- Add translations just to dia.txt, paths=Paths, routes=Routes, stats=Stats
+- Add PathsExplorer.js to Devel.js, at the end of the code (src/main/webapp/js/diagramly/Devel.js#L486-L487)
+- Add PathsExplorer.js to build.xml, as separate sources at the end of `jcomp` in target `extensions` (etc/build/build.xml#L161-L64)
+
 14-DEC-2026: 32.8.8
 
 - A code of a sign-in counts only with the PKCE verifier of its state (RFC 7636, S256), so a code that leaks before the browser redeems it can no longer be redeemed through the auth worker with a state of one's own (follow-up of the release check of 32.8.6)
