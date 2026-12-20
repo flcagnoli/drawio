@@ -110,18 +110,20 @@ PathsExplorer.prototype.playChange = function () {
 		this.setStatus('Playing (' + this.playPathArrays.maxDuration + 's)', this.playPathArrays.maxDuration, 'Play ended (' + this.playPathArrays.maxDuration + 's)');
 
 		if (this.isRoute()) {
-			if (this.routePathArrays === null) {
-				this.routePathArrays = this.createRoutePathArrays(this.pathArrays);
-				console.log(this.routePathArrays);
-			}
-			this.showRoutePathArrays(svgElement, this.routePathArrays);
+			this.showRoutePathArrays(svgElement,
+				this.getRoutePathArrays(
+					this.getPathArrays(
+						this.getPathMaps(svgElement, this.graph.getModel()), this.maxDepth, this.maxVisited)
+				)
+			);
 		}
 
-		if (this.statPathMaps === null) {
-			this.statPathMaps = this.createStatPathMaps(this.pathArrays);
-			console.log(this.statPathMaps);
-		}
-		this.showStatPathMaps(svgElement, this.statPathMaps);
+		this.showStatPathMaps(svgElement,
+			this.getStatPathArrays(
+				this.getPathArrays(
+					this.getPathMaps(svgElement, this.graph.getModel()), this.maxDepth, this.maxVisited)
+			)
+		);
 		this.setStat(true);
 	} else {
 		this.setStatus('Re-playing (' + this.playPathArrays.maxDuration + 's)', this.playPathArrays.maxDuration, 'Re-play ended (' + this.playPathArrays.maxDuration + 's)');
@@ -564,7 +566,7 @@ PathsExplorer.prototype.createGraph = function (graphContainer, sourceGraph) {
 	graph.pageVisible = false;
 	graph.setTooltips(false);
 	graph.setConnectable(false);
-	graph.setPanning(true); // TODO: review pan disabled on clone
+	graph.setPanning(true);
 	graph.panningHandler.ignoreCell = true;
 	graph.panningHandler.useLeftButtonForPanning = true;
 	graph.setEnabled(false);
@@ -943,6 +945,7 @@ PathsExplorer.prototype.getPathMaps = function (svgElement, mxGraphModel) {
 	if (this.pathMaps === null) {
 		this.pathMaps = this.createPathMaps(mxGraphModel);
 		this.linkPathsMaps(svgElement, this.pathMaps);
+		console.log(this.pathMaps);
 	}
 	return this.pathMaps;
 };
@@ -1025,7 +1028,7 @@ PathsExplorer.prototype.createPathMaps = function (mxGraphModel) {
 			}
 		}
 		if (!edge.label && edgeLabel) {
-			edge.label = edgeLabel;
+			edge.label = '(' + edgeLabel + ')';
 		}
 	}
 
@@ -1072,6 +1075,7 @@ PathsExplorer.prototype.createNode = function (id, label, style, order, path = n
 PathsExplorer.prototype.getPathArrays = function (pathMaps, maxDepth, maxVisited) {
 	if (this.pathArrays === null) {
 		this.pathArrays = this.walkPathMaps(pathMaps, maxDepth, maxVisited);
+		console.log(this.pathArrays);
 	}
 	return this.pathArrays;
 };
@@ -1219,6 +1223,7 @@ PathsExplorer.prototype.getLinearPathArrays = function (pathsArrays) {
 PathsExplorer.prototype.getPlayPathArrays = function (pathArrays, duration, speed) {
 	if (this.playPathArrays === null) {
 		this.playPathArrays = this.createPlayPathArrays(pathArrays, duration, speed);
+		console.log(this.playPathArrays);
 	}
 	return this.playPathArrays;
 };
@@ -1228,18 +1233,31 @@ PathsExplorer.prototype.getPlayPathArrays = function (pathArrays, duration, spee
  */
 PathsExplorer.prototype.createPlayPathArrays = function (pathArrays, duration = 1, speed = 1) {
 	const nodeArrays = this.getNodeArrays(pathArrays);
+	const edgeArrays = this.getEdgeArrays(pathArrays);
 	const linearPathArrays = this.getLinearPathArrays(pathArrays);
 
-	const labelArray = [];
+	const nodelabelArray = [];
 	for (var index = 0; index < nodeArrays.length; index++) {
 		const nodeArray = nodeArrays[index];
 
 		const labels = [];
-		for (var nodeIndex = 0; nodeIndex < nodeArray.length; nodeIndex++) {
-			const node = nodeArray[nodeIndex];
+		for (var edgeIndex = 0; edgeIndex < nodeArray.length; edgeIndex++) {
+			const node = nodeArray[edgeIndex];
 			labels.push(node.label ? node.label : '?')
 		}
-		labelArray.push(labels.join(' > '));
+		nodelabelArray.push(labels.join(' > '));
+	}
+
+	const edgeLabelArray = [];
+	for (var index = 0; index < edgeArrays.length; index++) {
+		const edgeArray = edgeArrays[index];
+
+		const labels = [];
+		for (var edgeIndex = 0; edgeIndex < edgeArray.length; edgeIndex++) {
+			const edge = edgeArray[edgeIndex];
+			labels.push(edge.label ? edge.label : '?')
+		}
+		edgeLabelArray.push(labels.join(' > '));
 	}
 
 	const pathArray = [];
@@ -1269,8 +1287,8 @@ PathsExplorer.prototype.createPlayPathArrays = function (pathArrays, duration = 
 		const nodeArray = nodeArrays[index];
 
 		var pathDuration = 0;
-		for (var nodeIndex = 0; nodeIndex < nodeArray.length; nodeIndex++) {
-			const node = nodeArray[nodeIndex];
+		for (var edgeIndex = 0; edgeIndex < nodeArray.length; edgeIndex++) {
+			const node = nodeArray[edgeIndex];
 			pathDuration += duration;
 		}
 		durationArray.push(Math.round(pathDuration * speed));
@@ -1283,7 +1301,7 @@ PathsExplorer.prototype.createPlayPathArrays = function (pathArrays, duration = 
 		}
 	}
 
-	return { 'labels': labelArray, 'paths': pathArray, 'durations': durationArray, 'maxDuration': maxDuration };
+	return { 'paths': pathArray, 'durations': durationArray, 'maxDuration': maxDuration, 'nodeLabels': nodelabelArray, 'edgeLabels': edgeLabelArray };
 };
 
 /**
@@ -1432,6 +1450,7 @@ PathsExplorer.prototype.animatePlayPathArrays = function (svgElement, playPathAr
 PathsExplorer.prototype.getRoutePathArrays = function (pathArrays) {
 	if (this.routePathArrays === null) {
 		this.routePathArrays = this.createRoutePathArrays(pathArrays);
+		console.log(this.routePathArrays);
 	}
 	return this.routePathArrays;
 };
@@ -1470,7 +1489,7 @@ PathsExplorer.prototype.createRoutePathArrays = function (pathArrays) {
 			const edge = edgePath[edgeIndex];
 			const edgeCount = edgeCountMap.get(edge.id);
 			if (edgeCount === undefined) {
-				edgeCountMap.set(edge.id, 1);				
+				edgeCountMap.set(edge.id, 1);
 			} else {
 				edgeCountMap.set(edge.id, edgeCount + 1);
 			}
@@ -1489,8 +1508,6 @@ PathsExplorer.prototype.createRoutePathArrays = function (pathArrays) {
 		const longestEdges = this.uniqueRouteEdges(longestRoute);
 		longestRoutePaths.push(this.createLinearRouteArrays(longestEdges));
 	}
-
-	console.log(edgeCountMap);
 
 	return { 'shortests': shortestRoutePaths, 'longests': longestRoutePaths, 'edgeCountMap': edgeCountMap };
 };
@@ -1514,7 +1531,7 @@ PathsExplorer.prototype.uniqueRouteEdges = function (route) {
 		if (!edgeMap.has(edge.id)) {
 			edgeMap.set(edge.id, edge);
 		}
-	}	
+	}
 	return Array.from(edgeMap.values());
 }
 
@@ -1551,9 +1568,14 @@ PathsExplorer.prototype.removeRoutePathArrays = function (svgElement) {
 	var routeGeometryElement = rootElement.querySelector('g[data-cell-id="peRoutesGeometry"]');
 	if (routeGeometryElement) {
 		routeGeometryElement.remove();
-		this.routePathArrays = null;
 	}
 
+	var edgesGeometryElement = rootElement.querySelector('g[data-cell-id="peEdgesGeometry"]');
+	if (edgesGeometryElement) {
+		edgesGeometryElement.remove();
+	}
+
+	this.routePathArrays = null;
 	this.routePathArrays = null;
 };
 
@@ -1586,6 +1608,11 @@ PathsExplorer.prototype.hideRoutePathArrays = function (svgElement) {
 	var routeGeometryElement = rootElement.querySelector('g[data-cell-id="peRoutesGeometry"]');
 	if (routeGeometryElement) {
 		routeGeometryElement.setAttribute('display', 'none');
+	}
+
+	var edgeGeometryElement = rootElement.querySelector('g[data-cell-id="peEdgesGeometry"]');
+	if (edgeGeometryElement) {
+		edgeGeometryElement.setAttribute('display', 'none');
 	}
 };
 
@@ -1624,12 +1651,51 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, routePathArr
 		const shortestPath = routePathArrays.shortests[index];
 
 		const shortestElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-		shortestElement.setAttribute('id', 'peRoutesShortest');
+		shortestElement.setAttribute('id', 'peRoutesShortest' + index);
 		shortestElement.setAttribute('d', shortestPath);
 		shortestElement.setAttribute('fill', 'none');
 		shortestElement.setAttribute('stroke-width', '2');
 		shortestElement.setAttribute('stroke', this.routeShortestColor);
 		routeGeometryElement.appendChild(shortestElement);
+	}
+
+	var edgeGeometryElement = rootElement.querySelector('g[data-cell-id="peEdgesGeometry"]');
+	if (!edgeGeometryElement) {
+		edgeGeometryElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+		edgeGeometryElement.setAttribute('data-cell-id', 'peEdgesGeometry');
+		rootElement.appendChild(edgeGeometryElement);
+	} else {
+		if (edgeGeometryElement.hasAttribute('display') && edgeGeometryElement.getAttribute('display') === 'none') {
+			edgeGeometryElement.removeAttribute('display');
+			return;
+		}
+	}
+
+	var index = 0;
+	for (const [id, edgeCount] of routePathArrays.edgeCountMap) {
+		const edge = this.pathMaps.edgeMap.get(id);
+		if (edge === undefined || edge.path === null) {
+			console.warn(id + ' undefined or with no path');
+			continue;
+		}
+		const path = edge.path;
+		const startMatch = path.match(/M\s*([-\d.]+)[,\s]+([-\d.]+)/i);
+		if (startMatch === null) {
+			console.warn(id + ' with no starting point');
+			continue;
+		}
+		const startPoint = startMatch ? { x: Number(startMatch[1]), y: Number(startMatch[2]) } : null;
+
+		const edgeText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+		edgeText.setAttribute('id', 'peEdgeCount' + index);
+		edgeText.setAttribute('x', startPoint.x);
+		edgeText.setAttribute('y', startPoint.y);
+		edgeText.setAttribute('font-size', '8px');
+		edgeText.setAttribute('fill', 'light-dark(#000000, var(--ge-light-color, #ffffff))');
+		edgeText.textContent = String(edgeCount);
+		edgeGeometryElement.appendChild(edgeText);
+
+		index++;
 	}
 
 };
@@ -1638,10 +1704,11 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, routePathArr
  * Get stat path arrays lazy
  */
 PathsExplorer.prototype.getStatPathArrays = function (pathArrays) {
-	if (this.statPathArrays === null) {
-		this.statPathArrays = this.createStatPathMaps(pathArrays);
+	if (this.statPathMaps === null) {
+		this.statPathMaps = this.createStatPathMaps(pathArrays);
+		console.log(this.statPathMaps);
 	}
-	return this.statPathArrays;
+	return this.statPathMaps;
 };
 
 /**
@@ -2122,4 +2189,5 @@ PathsExplorer.prototype.showStatPathMaps = function (svgElement, statPathMaps) {
 		maxVisitedStatElement.innerHTML = statElementCreated ? maxVisitedStat.label : ' ' + maxVisitedStat.label;
 		statElement.appendChild(maxVisitedStatElement);
 	}
+
 };
