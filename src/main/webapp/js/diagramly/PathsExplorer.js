@@ -1678,10 +1678,10 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, routePathArr
 		const longestPath = routePathArrays.longests[index];
 
 		const longestElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-		longestElement.setAttribute('id', 'peRoutesLongest' + index);
+		longestElement.setAttribute('id', 'peRouteLongest' + index);
 		longestElement.setAttribute('d', longestPath);
 		longestElement.setAttribute('fill', 'none');
-		longestElement.setAttribute('stroke-width', '4');
+		longestElement.setAttribute('stroke-width', '3.5');
 		longestElement.setAttribute('stroke', this.routeLongestColor);
 		routeGeometryElement.appendChild(longestElement);
 	}
@@ -1690,10 +1690,10 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, routePathArr
 		const shortestPath = routePathArrays.shortests[index];
 
 		const shortestElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-		shortestElement.setAttribute('id', 'peRoutesShortest' + index);
+		shortestElement.setAttribute('id', 'peRouteShortest' + index);
 		shortestElement.setAttribute('d', shortestPath);
 		shortestElement.setAttribute('fill', 'none');
-		shortestElement.setAttribute('stroke-width', '2');
+		shortestElement.setAttribute('stroke-width', '1.5');
 		shortestElement.setAttribute('stroke', this.routeShortestColor);
 		routeGeometryElement.appendChild(shortestElement);
 	}
@@ -1718,74 +1718,29 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, routePathArr
 			continue;
 		}
 
-		var nodePoint = null;
-		if (edge.source !== null) {
-			const node = this.pathMaps.nodeMap.get(edge.source); // TODO: this.pathMaps as parameter
-			if (node !== undefined || node.path === null) {
-				const startNodeMatch = node.path.match(/M\s*([-\d.]+)[,\s]+([-\d.]+)/i);
-				if (startNodeMatch === null) {
-					console.warn(edge.source + ' node with no starting point');
-				} else {
-					nodePoint = startNodeMatch ? { x: Number(startNodeMatch[1]), y: Number(startNodeMatch[2]) } : null;
-				}
-			} else {
-				console.warn(edge.source + ' node undefined or with no path');
-			}
+		const node = this.pathMaps.nodeMap.get(edge.source); // TODO: this.pathMaps as parameter
+		if (node === undefined || node.path === null) {
+			console.warn(edge.source + ' node undefined or with no path');
 		}
 
-		const startEdgeMatch = edge.path.match(/M\s*([-\d.]+)[,\s]+([-\d.]+)/i);
-		if (startEdgeMatch === null) {
-			console.warn(id + ' edge with no starting point');
-			continue;
+		const nodePoint = (node !== undefined || node.path === null) ? this.getStartPoint(node.path) : null;
+		const edgePoint = this.getStartPoint(edge.path);
+		const textPoint = this.panEdgePoint(edgePoint, nodePoint);
+
+		const edgeTextElement = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+		edgeTextElement.setAttribute('id', 'peEdgeCount' + index);
+		edgeTextElement.setAttribute('x', textPoint.x);
+		edgeTextElement.setAttribute('y', textPoint.y);
+		if (textPoint.anchor !== null) {
+			edgeTextElement.setAttribute('text-anchor', textPoint.anchor);
 		}
-		const edgePoint = startEdgeMatch ? { x: Number(startEdgeMatch[1]), y: Number(startEdgeMatch[2]) } : null;
-
-		// Pad from edgePoint, considering nodePoint or default to edgePoint
-		const pad = 4;
-		const cx = nodePoint !== null ? nodePoint.x : edgePoint.x;
-		const cy = nodePoint !== null ? nodePoint.y : edgePoint.y;
-		const x0 = edgePoint.x;
-		const y0 = edgePoint.y;
-
-		// Deltas
-		const dx = x0 - cx;
-		const dy = y0 - cy;
-
-		// Attributes
-		var x = x0;
-		var y = y0;
-		var anchor = null;
-		var baseline = null;
-
-		// Padding, ajust x, y, anchor and baseline
-		if (Math.abs(dx) >= Math.abs(dy)) {
-			// Edge leaves horizontally, label goes just above the line
-			baseline = 'auto'; // text sits above y
-			y = y0 - pad;
-			if (dx >= 0) { anchor = 'start'; x = x0 + pad; }  // pad right
-			else { anchor = 'end'; x = x0 - pad; }   		  // pad left
-		} else {
-			// Edge leaves vertically, label goes just beside the line
-			anchor = 'start';
-			x = x0 + pad;
-			if (dy >= 0) { baseline = 'hanging'; y = y0 + pad; } // pad bottom
-			else { baseline = 'auto'; y = y0 - pad; } pad // top
+		if (textPoint.baseline !== null) {
+			edgeTextElement.setAttribute('dominant-baseline', textPoint.baseline);
 		}
-
-		const edgeText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-		edgeText.setAttribute('id', 'peEdgeCount' + index);
-		edgeText.setAttribute('x', x);
-		edgeText.setAttribute('y', y);
-		if (anchor !== null) {
-			edgeText.setAttribute('text-anchor', anchor);
-		}
-		if (baseline !== null) {
-			edgeText.setAttribute('dominant-baseline', baseline);
-		}
-		edgeText.setAttribute('font-size', '8px');
-		edgeText.setAttribute('fill', 'light-dark(#000000, var(--ge-light-color, #ffffff))');
-		edgeText.textContent = '#' + String(edgeCount);
-		edgeGeometryElement.appendChild(edgeText);
+		edgeTextElement.setAttribute('font-size', '8px');
+		edgeTextElement.setAttribute('fill', this.statLabelColorVisit); //  'light-dark(#000000, var(--ge-light-color, #ffffff))'
+		edgeTextElement.textContent = '#' + String(edgeCount);
+		edgeGeometryElement.appendChild(edgeTextElement);
 
 		index++;
 	}
@@ -1807,20 +1762,28 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, routePathArr
 		const edgePoint = this.getStartPoint(edge.path);
 		const textPoint = this.panEdgePoint(edgePoint, nodePoint);
 
-		const edgeText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-		edgeText.setAttribute('id', 'peEdgeMissing' + index);
-		edgeText.setAttribute('x', textPoint.x);
-		edgeText.setAttribute('y', textPoint.y);
+		const edgeTextElement = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+		edgeTextElement.setAttribute('id', 'peEdgeMissing' + index);
+		edgeTextElement.setAttribute('x', textPoint.x);
+		edgeTextElement.setAttribute('y', textPoint.y);
 		if (textPoint.anchor !== null) {
-			edgeText.setAttribute('text-anchor', textPoint.anchor);
+			edgeTextElement.setAttribute('text-anchor', textPoint.anchor);
 		}
 		if (textPoint.baseline !== null) {
-			edgeText.setAttribute('dominant-baseline', textPoint.baseline);
+			edgeTextElement.setAttribute('dominant-baseline', textPoint.baseline);
 		}
-		edgeText.setAttribute('font-size', '8px');
-		edgeText.setAttribute('fill', this.routeMissingColor);
-		edgeText.textContent = '#';
-		edgeGeometryElement.appendChild(edgeText);
+		edgeTextElement.setAttribute('font-size', '8px');
+		edgeTextElement.setAttribute('fill', this.routeMissingColor);
+		edgeTextElement.textContent = '#0';
+		edgeGeometryElement.appendChild(edgeTextElement);
+
+		// const edgeElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+		// edgeElement.setAttribute('id', 'peRouteMissing' + index);
+		// edgeElement.setAttribute('d', edge.path);
+		// edgeElement.setAttribute('fill', 'none');
+		// edgeElement.setAttribute('stroke-width', '1');
+		// edgeElement.setAttribute('stroke', this.routeMissingColor);
+		// routeGeometryElement.appendChild(edgeElement);
 
 		index++;
 	}
@@ -2292,6 +2255,7 @@ PathsExplorer.prototype.showStatPathMaps = function (svgElement, statPathMaps) {
 		statElement.setAttribute('data-cell-id', id + '-label-stat');
 		statElement.classList.add('peStat');
 		statElement.style.fontSize = (labelElementFontSize - 3) + 'px';
+		statElement.style.lineHeight = '1';
 		labelElement.appendChild(statElement);
 
 		const visitStatElement = document.createElement('span');
