@@ -180,7 +180,7 @@ PathsExplorer.prototype.walkAnimate = function () {
  */
 PathsExplorer.prototype.clearWalk = function () {
 	if (this.walk !== null) {
-		for (let index = 0; index < this.walk.length; index++) {
+		for (var index = 0; index < this.walk.length; index++) {
 			const animate = this.walk[index];
 			animate.cancel();
 		}
@@ -692,7 +692,7 @@ PathsExplorer.prototype.close = function () {
 	}
 
 	if (this.walk !== null) {
-		for (let index = 0; index < this.walk.length; index++) {
+		for (var index = 0; index < this.walk.length; index++) {
 			const animate = this.walk[index];
 			animate.cancel();
 		}
@@ -1154,11 +1154,11 @@ PathsExplorer.prototype.removePathArrays = function () {
 */
 PathsExplorer.prototype.getNodeArrays = function (pathsArrays) {
 	const nodePaths = [];
-	for (let index = 0; index < pathsArrays.paths.length; index++) {
+	for (var index = 0; index < pathsArrays.paths.length; index++) {
 		const pathArray = pathsArrays.paths[index];
 
 		const nodePath = [];
-		for (let pathIndex = 0; pathIndex < pathArray.length; pathIndex++) {
+		for (var pathIndex = 0; pathIndex < pathArray.length; pathIndex++) {
 			const node = pathArray[pathIndex].node;
 			if (node !== null) {
 				nodePath.push(node);
@@ -1174,11 +1174,11 @@ PathsExplorer.prototype.getNodeArrays = function (pathsArrays) {
 */
 PathsExplorer.prototype.getEdgeArrays = function (pathsArrays) {
 	const edgeArrays = [];
-	for (let index = 0; index < pathsArrays.paths.length; index++) {
+	for (var index = 0; index < pathsArrays.paths.length; index++) {
 		const pathArray = pathsArrays.paths[index];
 
 		const edgePath = [];
-		for (let pathIndex = 0; pathIndex < pathArray.length; pathIndex++) {
+		for (var pathIndex = 0; pathIndex < pathArray.length; pathIndex++) {
 			const edge = pathArray[pathIndex].edge;
 			if (edge !== null) {
 				edgePath.push(edge);
@@ -1194,11 +1194,11 @@ PathsExplorer.prototype.getEdgeArrays = function (pathsArrays) {
 */
 PathsExplorer.prototype.getLinearPathArrays = function (pathsArrays) {
 	const linearPathArrays = [];
-	for (let index = 0; index < pathsArrays.paths.length; index++) {
+	for (var index = 0; index < pathsArrays.paths.length; index++) {
 		const pathArray = pathsArrays.paths[index];
 
 		const linearPathArray = [];
-		for (let pathIndex = 0; pathIndex < pathArray.length; pathIndex++) {
+		for (var pathIndex = 0; pathIndex < pathArray.length; pathIndex++) {
 			const edge = pathArray[pathIndex].edge; // Start edge should be null
 			if (edge !== null && edge.path !== null) {
 				linearPathArray.push(edge.path);
@@ -1248,7 +1248,7 @@ PathsExplorer.prototype.createPlayPathArrays = function (pathArrays, duration = 
 
 		var first = true;
 		var paths = [];
-		for (let pathIndex = 0; pathIndex < linearPathArray.length; pathIndex++) {
+		for (var pathIndex = 0; pathIndex < linearPathArray.length; pathIndex++) {
 			const path = linearPathArray[pathIndex];
 
 			if (path === null || typeof path !== 'string' || path.trim().length === 0) {
@@ -1441,6 +1441,7 @@ PathsExplorer.prototype.getRoutePathArrays = function (pathArrays) {
 */
 PathsExplorer.prototype.createRoutePathArrays = function (pathArrays) {
 	const edgePaths = this.getEdgeArrays(pathArrays);
+	const edgeCountMap = new Map();
 
 	var shortestRoutes = [edgePaths[0]];
 	var shortestRouteLength = edgePaths[0].length;
@@ -1464,27 +1465,39 @@ PathsExplorer.prototype.createRoutePathArrays = function (pathArrays) {
 		} else if (edgePath.length == longestRouteLength) {
 			longestRoutes.push(edgePath);
 		}
+
+		for (var edgeIndex = 0; edgeIndex < edgePath.length; edgeIndex++) {
+			const edge = edgePath[edgeIndex];
+			const edgeCount = edgeCountMap.get(edge.id);
+			if (edgeCount === undefined) {
+				edgeCountMap.set(edge.id, 1);				
+			} else {
+				edgeCountMap.set(edge.id, edgeCount + 1);
+			}
+		}
 	}
 
 	const shortestRoutePaths = [];
-	for (let index = 0; index < shortestRoutes.length; index++) {
+	for (var index = 0; index < shortestRoutes.length; index++) {
 		const shortestRoute = shortestRoutes[index];
 		const shortestEdges = this.uniqueRouteEdges(shortestRoute);
 		shortestRoutePaths.push(this.createLinearRouteArrays(shortestEdges));
 	}
 	const longestRoutePaths = [];
-	for (let index = 0; index < longestRoutes.length; index++) {
+	for (var index = 0; index < longestRoutes.length; index++) {
 		const longestRoute = longestRoutes[index];
 		const longestEdges = this.uniqueRouteEdges(longestRoute);
 		longestRoutePaths.push(this.createLinearRouteArrays(longestEdges));
 	}
 
-	return { 'shortests': shortestRoutePaths, 'longests': longestRoutePaths };
+	console.log(edgeCountMap);
+
+	return { 'shortests': shortestRoutePaths, 'longests': longestRoutePaths, 'edgeCountMap': edgeCountMap };
 };
 
 PathsExplorer.prototype.getPathLengths = function (paths) {
 	const pathLengths = [];
-	for (let index = 0; index < paths.length; index++) {
+	for (var index = 0; index < paths.length; index++) {
 		const path = paths[index];
 		pathLengths.push(path.length);
 	}
@@ -1496,7 +1509,7 @@ PathsExplorer.prototype.getPathLengths = function (paths) {
 */
 PathsExplorer.prototype.uniqueRouteEdges = function (route) {
 	const edgeMap = new Map();
-	for (let index = 0; index < route.length; index++) {
+	for (var index = 0; index < route.length; index++) {
 		const edge = route[index];
 		if (!edgeMap.has(edge.id)) {
 			edgeMap.set(edge.id, edge);
@@ -1595,7 +1608,7 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, routePathArr
 		}
 	}
 
-	for (let index = 0; index < routePathArrays.longests.length; index++) {
+	for (var index = 0; index < routePathArrays.longests.length; index++) {
 		const longestPath = routePathArrays.longests[index];
 
 		const longestElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -1607,7 +1620,7 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, routePathArr
 		routeGeometryElement.appendChild(longestElement);
 	}
 
-	for (let index = 0; index < routePathArrays.shortests.length; index++) {
+	for (var index = 0; index < routePathArrays.shortests.length; index++) {
 		const shortestPath = routePathArrays.shortests[index];
 
 		const shortestElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
