@@ -51,11 +51,12 @@ function PathsExplorer(srouceGraph) {
 */
 PathsExplorer.prototype.routeShortestColor = '#90e4ba';
 PathsExplorer.prototype.routeLongestColor = '#e49090';
+PathsExplorer.prototype.routeMissingColor = '#ff0000';
 
 PathsExplorer.prototype.statLabelColorVisit = '#edc3c3';
 PathsExplorer.prototype.statLabelColorCycle = '#ee7979';
 PathsExplorer.prototype.statLabelColorMaxDepth = '#f64f4f';
-PathsExplorer.prototype.statLabelColorMaxVisited = '#fb0000';
+PathsExplorer.prototype.statLabelColorMaxVisited = '#ff0000';
 
 /**
  * Detect graph pan and zoom
@@ -1339,20 +1340,21 @@ PathsExplorer.prototype.linkPathsMaps = function (svgElement, pathMaps) {
  * Get the path for a SVG node elements
 */
 PathsExplorer.prototype.getNodePath = function (svgElement, nodeElement) {
-	const targetElement = nodeElement;
-	if (nodeElement) {
-		const bbox = nodeElement.getBBox();
-		const point = svgElement.createSVGPoint();
-		point.x = bbox.x + bbox.width / 2;
-		point.y = bbox.y + bbox.height / 2;
-
-		const ctm = nodeElement.getCTM();
-		const absolute = point.matrixTransform(ctm);
-		const path = 'M ' + absolute.x + ' ' + (absolute.y);
-
-		return path;
+	if (nodeElement === null) {
+		console.warn('null node element');
+		return null;
 	}
-	return null;
+
+	const bbox = nodeElement.getBBox();
+	const point = svgElement.createSVGPoint();
+	point.x = bbox.x + bbox.width / 2;
+	point.y = bbox.y + bbox.height / 2;
+
+	const ctm = nodeElement.getCTM();
+	const absolute = point.matrixTransform(ctm);
+	const path = 'M ' + absolute.x + ' ' + (absolute.y);
+
+	return path;
 };
 
 /**
@@ -1499,7 +1501,7 @@ PathsExplorer.prototype.createRoutePathArrays = function (pathArrays) {
 	const edgeCountMap = new Map();
 	for (var index = 0; index < edgePaths.length; index++) {
 		const edgePath = edgePaths[index];
-		
+
 		for (var edgeIndex = 0; edgeIndex < edgePath.length; edgeIndex++) {
 			const edge = edgePath[edgeIndex];
 			const edgeCount = edgeCountMap.get(edge.id);
@@ -1508,6 +1510,14 @@ PathsExplorer.prototype.createRoutePathArrays = function (pathArrays) {
 			} else {
 				edgeCountMap.set(edge.id, edgeCount + 1);
 			}
+		}
+	}
+
+	const edgeMissingSet = new Map();
+	for (const [id, edge] of this.pathMaps.edgeMap) {
+		const edgeCount = edgeCountMap.get(id);
+		if (edgeCount === undefined) {
+			edgeMissingSet.set(id);
 		}
 	}
 
@@ -1524,7 +1534,7 @@ PathsExplorer.prototype.createRoutePathArrays = function (pathArrays) {
 		longestRoutePaths.push(this.createLinearRouteArrays(longestEdges));
 	}
 
-	return { 'shortests': shortestRoutePaths, 'longests': longestRoutePaths, 'edgeCountMap': edgeCountMap };
+	return { 'shortests': shortestRoutePaths, 'longests': longestRoutePaths, 'edgeCountMap': edgeCountMap, 'edgeMissingSet': edgeMissingSet };
 };
 
 PathsExplorer.prototype.getPathLengths = function (paths) {
@@ -1599,16 +1609,30 @@ PathsExplorer.prototype.removeRoutePathArrays = function (svgElement) {
 */
 PathsExplorer.prototype.getRouteStatus = function (routePathArrays) {
 	const routeStatus = 'Routes:&nbsp;' +
-		'<span style="display: inline-block; width: 0.80em; height: 0.80em; background-color: ' + this.routeShortestColor + ';" ></span>&nbsp;' +
-		(routePathArrays.shortests.length > 1 ?
-			'shortests(' +
-			routePathArrays.shortests.length + ')&nbsp;' :
-			'shortest&nbsp;') +
-		'<span style="display: inline-block; width: 0.80em; height: 0.80em; background-color: ' + this.routeLongestColor + ';" ></span>&nbsp;' +
-		(routePathArrays.longests.length > 1 ?
-			'longests(' +
-			routePathArrays.longests.length + ')' :
-			'longest');
+		(routePathArrays.shortests.length > 0 ?
+			'<span style="display: inline-block; width: 0.80em; height: 0.80em; background-color: ' + this.routeShortestColor + ';" ></span>' +
+			(routePathArrays.shortests.length > 1 ?
+				'shortests(' +
+					routePathArrays.shortests.length + ')&nbsp;' :
+				'shortest&nbsp;') : '') +
+		(routePathArrays.longests.length > 0 ?
+			'<span style="display: inline-block; width: 0.80em; height: 0.80em; background-color: ' + this.routeLongestColor + ';" ></span>' +
+			(routePathArrays.longests.length > 1 ?
+				'longests(' +
+					routePathArrays.longests.length + ')&nbsp;' :
+				'longest&nbsp;') : '') +
+		(routePathArrays.edgeCountMap.size > 0 ?
+			'<span style="font-weight: bold;">#</span>' +
+			(routePathArrays.edgeCountMap.size > 1 ?
+				'edges(' +
+					routePathArrays.edgeCountMap.size + ')&nbsp;' :
+				'edge&nbsp;') : '') +
+		(routePathArrays.edgeMissingSet.size > 0 ?
+			'<span style="color: ' + this.routeMissingColor + ';">#</span>' +
+			(routePathArrays.edgeMissingSet.size > 1 ?
+				'missing(' +
+					routePathArrays.edgeMissingSet.size + ')' :
+				'missing') : '');
 
 	return routeStatus;
 }
@@ -1688,26 +1712,78 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, routePathArr
 
 	var index = 0;
 	for (const [id, edgeCount] of routePathArrays.edgeCountMap) {
-		const edge = this.pathMaps.edgeMap.get(id);
+		const edge = this.pathMaps.edgeMap.get(id); // TODO: this.pathMaps as parameter
 		if (edge === undefined || edge.path === null) {
-			console.warn(id + ' undefined or with no path');
+			console.warn(id + ' edge undefined or with no path');
 			continue;
 		}
-		const path = edge.path;
-		const startMatch = path.match(/M\s*([-\d.]+)[,\s]+([-\d.]+)/i);
-		if (startMatch === null) {
-			console.warn(id + ' with no starting point');
+		var nodePoint = null;
+		if (edge.source !== null) {
+			const node = this.pathMaps.nodeMap.get(edge.source); // TODO: this.pathMaps as parameter
+			if (node !== undefined || node.path === null) {
+				const startNodeMatch = node.path.match(/M\s*([-\d.]+)[,\s]+([-\d.]+)/i);
+				if (startNodeMatch === null) {
+					console.warn(edge.source + ' node with no starting point');
+				} else {
+					nodePoint = startNodeMatch ? { x: Number(startNodeMatch[1]), y: Number(startNodeMatch[2]) } : null;
+				}
+			} else {
+				console.warn(edge.source + ' node undefined or with no path');
+			}
+		}
+
+		const startEdgeMatch = edge.path.match(/M\s*([-\d.]+)[,\s]+([-\d.]+)/i);
+		if (startEdgeMatch === null) {
+			console.warn(id + ' edge with no starting point');
 			continue;
 		}
-		const startPoint = startMatch ? { x: Number(startMatch[1]), y: Number(startMatch[2]) } : null;
+		const edgePoint = startEdgeMatch ? { x: Number(startEdgeMatch[1]), y: Number(startEdgeMatch[2]) } : null;
+
+		// Pad from edgePoint, considering nodePoint or default to edgePoint
+		const pad = 4;
+		const cx = nodePoint !== null ? nodePoint.x : edgePoint.x;
+		const cy = nodePoint !== null ? nodePoint.y : edgePoint.y;
+		const x0 = edgePoint.x;
+		const y0 = edgePoint.y;
+
+		// Deltas
+		const dx = x0 - cx;
+		const dy = y0 - cy;
+
+		// Attributes
+		var x = x0;
+		var y = y0;
+		var anchor = null;
+		var baseline = null;
+
+		// Padding, ajust x, y, anchor and baseline
+		if (Math.abs(dx) >= Math.abs(dy)) {
+			// Edge leaves horizontally, label goes just above the line
+			baseline = 'auto'; // text sits above y
+			y = y0 - pad;
+			if (dx >= 0) { anchor = 'start'; x = x0 + pad; }  // pad right
+			else { anchor = 'end'; x = x0 - pad; }   		  // pad left
+		} else {
+			// Edge leaves vertically, label goes just beside the line
+			anchor = 'start';
+			x = x0 + pad;
+			if (dy >= 0) { baseline = 'hanging'; y = y0 + pad; } // pad bottom
+			else { baseline = 'auto'; y = y0 - pad; } pad // top
+		}
 
 		const edgeText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
 		edgeText.setAttribute('id', 'peEdgeCount' + index);
-		edgeText.setAttribute('x', startPoint.x);
-		edgeText.setAttribute('y', startPoint.y);
+		edgeText.setAttribute('x', x);
+		edgeText.setAttribute('y', y);
+		if (anchor !== null) {
+			edgeText.setAttribute('text-anchor', anchor);
+		}
+		if (baseline !== null) {
+			edgeText.setAttribute('dominant-baseline', baseline);
+		}
 		edgeText.setAttribute('font-size', '8px');
 		edgeText.setAttribute('fill', 'light-dark(#000000, var(--ge-light-color, #ffffff))');
-		edgeText.textContent = String(edgeCount);
+		edgeText.textContent = '#' + String(edgeCount);
 		edgeGeometryElement.appendChild(edgeText);
 
 		index++;
