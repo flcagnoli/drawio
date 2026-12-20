@@ -1460,7 +1460,7 @@ PathsExplorer.prototype.getRoutePathArrays = function (pathArrays) {
 */
 PathsExplorer.prototype.createRoutePathArrays = function (pathArrays) {
 	const edgePaths = this.getEdgeArrays(pathArrays);
-	const edgeCountMap = new Map();
+	// const edgeCountMap = new Map();
 
 	var shortestRoutes = [edgePaths[0]];
 	var shortestRouteLength = edgePaths[0].length;
@@ -1485,6 +1485,21 @@ PathsExplorer.prototype.createRoutePathArrays = function (pathArrays) {
 			longestRoutes.push(edgePath);
 		}
 
+		// for (var edgeIndex = 0; edgeIndex < edgePath.length; edgeIndex++) {
+		// 	const edge = edgePath[edgeIndex];
+		// 	const edgeCount = edgeCountMap.get(edge.id);
+		// 	if (edgeCount === undefined) {
+		// 		edgeCountMap.set(edge.id, 1);
+		// 	} else {
+		// 		edgeCountMap.set(edge.id, edgeCount + 1);
+		// 	}
+		// }
+	}
+
+	const edgeCountMap = new Map();
+	for (var index = 0; index < edgePaths.length; index++) {
+		const edgePath = edgePaths[index];
+		
 		for (var edgeIndex = 0; edgeIndex < edgePath.length; edgeIndex++) {
 			const edge = edgePath[edgeIndex];
 			const edgeCount = edgeCountMap.get(edge.id);
