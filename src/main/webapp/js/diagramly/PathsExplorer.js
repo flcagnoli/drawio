@@ -1263,8 +1263,9 @@ PathsExplorer.prototype.createPlayPathArrays = function (pathArrays, duration, s
 		pathArray.push({ 'path': linearPath, 'length': linearLength, 'duration': linearPathDuration });
 	}
 
+	const sortedPathArray = pathArray.sort((a, b) => a.length - b.length);
 
-	return { 'paths': pathArray, 'maxDuration': maxDuration };
+	return { 'paths': sortedPathArray, 'maxDuration': maxDuration };
 };
 
 /**
