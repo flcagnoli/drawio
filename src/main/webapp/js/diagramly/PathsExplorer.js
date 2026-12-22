@@ -8,10 +8,10 @@ function PathsExplorer(srouceGraph) {
 	this.container = null;
 	this.graphContainer = null;
 
-	this.maxDepth = 40;
-	this.maxVisited = 3;
+	this.maxDepth = 21;
+	this.maxVisited = 2;
 	this.duration = 1;
-	this.speed = 1;
+	this.speed = 0.6;
 
 	this.pathMaps = null;
 	this.pathArrays = null;
@@ -22,7 +22,7 @@ function PathsExplorer(srouceGraph) {
 
 	this.status = null;
 	this.walk = null;
-	this.play = false;
+	this.play = null;
 	this.route = false;
 	this.stat = false;
 
@@ -49,6 +49,7 @@ function PathsExplorer(srouceGraph) {
 /**
  * Colors
 */
+PathsExplorer.prototype.playColor = '#ef4444';
 PathsExplorer.prototype.routeShortestColor = '#90e4ba';
 PathsExplorer.prototype.routeLongestColor = '#e49090';
 PathsExplorer.prototype.routeMissingColor = '#ff0000';
@@ -76,10 +77,14 @@ PathsExplorer.prototype.graphChange = function () {
 	this.linkPathsMaps(svgElement, this.pathMaps);
 
 	if (this.isRoute()) {
-		this.showRoutePathArrays(svgElement, this.getRoutePathArrays(
-			this.getPathArrays(
-				this.getPathMaps(svgElement, this.graph.getModel()), this.maxDepth, this.maxVisited)
-		));
+		this.showRoutePathArrays(svgElement,
+			this.getPathMaps(svgElement, this.graph.getModel()),
+			this.getRoutePathArrays(
+				this.getPathMaps(svgElement, this.graph.getModel()),
+				this.getPathArrays(
+					this.getPathMaps(svgElement, this.graph.getModel()), this.maxDepth, this.maxVisited)
+			)
+		);
 	}
 }
 
@@ -101,18 +106,44 @@ PathsExplorer.prototype.playChange = function () {
 		this.clearWalk();
 	}
 
-	this.play = this.animatePlayPathArrays(svgElement, this.getPlayPathArrays(
-		this.getPathArrays(
-			this.getPathMaps(svgElement, this.graph.getModel()), this.maxDepth, this.maxVisited)),
-		this.duration, this.speed);
+	if (this.playPathArrays !== null) {
+		if (this.play !== null) {
+			if (!svgElement.animationsPaused()) {
+				svgElement.pauseAnimations();
+				console.log('Paused');
+				return;
+			} else {
+				svgElement.unpauseAnimations();
+				console.log('Unpause');
+				return;
+			}
+		}
+	}
+
+	const animate =
+		this.animatePlayPathArrays(svgElement, this.getPlayPathArrays(
+			this.getPathArrays(
+				this.getPathMaps(svgElement, this.graph.getModel()), this.maxDepth, this.maxVisited),
+			this.duration, this.speed)
+		);
 
 	this.clearStatus();
-	if (this.play) {
-		this.setStatus('Playing (' + this.playPathArrays.maxDuration + 's)', this.playPathArrays.maxDuration, 'Play ended (' + this.playPathArrays.maxDuration + 's)');
+	if (animate) {
+		if (this.playPathArrays !== null) {
+			this.setStatus(
+				this.getPlayStatus('Playing', this.playPathArrays.paths.length, this.playPathArrays.maxDuration + 1),
+				this.playPathArrays.maxDuration + 1,
+				this.getPlayStatus('Play ended', this.playPathArrays.paths.length, this.playPathArrays.maxDuration + 1));
+		} else {
+			this.setStatus('Playing');
+			console.warn('Playing without play path arrays');
+		}
 
 		if (this.isRoute()) {
 			this.showRoutePathArrays(svgElement,
+				this.getPathMaps(svgElement, this.graph.getModel()),
 				this.getRoutePathArrays(
+					this.getPathMaps(svgElement, this.graph.getModel()),
 					this.getPathArrays(
 						this.getPathMaps(svgElement, this.graph.getModel()), this.maxDepth, this.maxVisited)
 				)
@@ -127,9 +158,32 @@ PathsExplorer.prototype.playChange = function () {
 		);
 		this.setStat(true);
 	} else {
-		this.setStatus('Re-playing (' + this.playPathArrays.maxDuration + 's)', this.playPathArrays.maxDuration, 'Re-play ended (' + this.playPathArrays.maxDuration + 's)');
+		svgElement.setCurrentTime(0);
+		if (this.playPathArrays !== null) {
+			this.setStatus(
+				this.getPlayStatus('Re-playing', this.playPathArrays.paths.length, this.playPathArrays.maxDuration + 1),
+				this.playPathArrays.maxDuration + 1,
+				this.getPlayStatus('Re-play ended', this.playPathArrays.paths.length, this.playPathArrays.maxDuration + 1));
+		} else {
+			this.setStatus('Re-playing');
+			console.warn('Playing without play path arrays');
+		}
+	}
+
+	if (this.playPathArrays !== null) {
+		this.play = setTimeout(() => {
+			this.play = null;
+		}, Math.round((this.playPathArrays.maxDuration +1) * 1000));
+	} else {
+		this.play = null;
 	}
 };
+
+PathsExplorer.prototype.getPlayStatus = function (label, total, duration) {
+	return label + ' ' +
+		'<span style="color: ' + this.playColor + ';">' + total + '</span>&nbsp;' +
+		'paths (' + duration + 's)';
+}
 
 /**
  * Walk, needs binding
@@ -208,7 +262,9 @@ PathsExplorer.prototype.routesChange = function (checked) {
 	}
 
 	this.showRoutePathArrays(svgElement,
+		this.getPathMaps(svgElement, this.graph.getModel()),
 		this.getRoutePathArrays(
+			this.getPathMaps(svgElement, this.graph.getModel()),
 			this.getPathArrays(
 				this.getPathMaps(svgElement, this.graph.getModel()), this.maxDepth, this.maxVisited)
 		)
@@ -1155,70 +1211,6 @@ PathsExplorer.prototype.removePathArrays = function () {
 };
 
 /**
- * Get node arrays
-*/
-PathsExplorer.prototype.getNodeArrays = function (pathsArrays) {
-	const nodePaths = [];
-	for (var index = 0; index < pathsArrays.paths.length; index++) {
-		const pathArray = pathsArrays.paths[index];
-
-		const nodePath = [];
-		for (var pathIndex = 0; pathIndex < pathArray.length; pathIndex++) {
-			const node = pathArray[pathIndex].node;
-			if (node !== null) {
-				nodePath.push(node);
-			}
-		}
-		nodePaths.push(nodePath);
-	}
-	return nodePaths;
-};
-
-/**
- * Get edge arrays, exclude first null
-*/
-PathsExplorer.prototype.getEdgeArrays = function (pathsArrays) {
-	const edgeArrays = [];
-	for (var index = 0; index < pathsArrays.paths.length; index++) {
-		const pathArray = pathsArrays.paths[index];
-
-		const edgePath = [];
-		for (var pathIndex = 0; pathIndex < pathArray.length; pathIndex++) {
-			const edge = pathArray[pathIndex].edge;
-			if (edge !== null) {
-				edgePath.push(edge);
-			}
-		}
-		edgeArrays.push(edgePath);
-	}
-	return edgeArrays;
-};
-
-/**
- * Get linear path arrays
-*/
-PathsExplorer.prototype.getLinearPathArrays = function (pathsArrays) {
-	const linearPathArrays = [];
-	for (var index = 0; index < pathsArrays.paths.length; index++) {
-		const pathArray = pathsArrays.paths[index];
-
-		const linearPathArray = [];
-		for (var pathIndex = 0; pathIndex < pathArray.length; pathIndex++) {
-			const edge = pathArray[pathIndex].edge; // Start edge should be null
-			if (edge !== null && edge.path !== null) {
-				linearPathArray.push(edge.path);
-			}
-			const node = pathArray[pathIndex].node;
-			if (node !== null && node.path !== null) {
-				linearPathArray.push(node.path);
-			}
-		}
-		linearPathArrays.push(linearPathArray);
-	}
-	return linearPathArrays;
-}
-
-/**
  * Get play path arrays lazy
  */
 PathsExplorer.prototype.getPlayPathArrays = function (pathArrays, duration, speed) {
@@ -1232,77 +1224,54 @@ PathsExplorer.prototype.getPlayPathArrays = function (pathArrays, duration, spee
 /**
  * Create play path arrays
  */
-PathsExplorer.prototype.createPlayPathArrays = function (pathArrays, duration = 1, speed = 1) {
-	const nodeArrays = this.getNodeArrays(pathArrays);
-	const edgeArrays = this.getEdgeArrays(pathArrays);
-	const linearPathArrays = this.getLinearPathArrays(pathArrays);
-
-	const nodelabelArray = [];
-	for (var index = 0; index < nodeArrays.length; index++) {
-		const nodeArray = nodeArrays[index];
-
-		const labels = [];
-		for (var edgeIndex = 0; edgeIndex < nodeArray.length; edgeIndex++) {
-			const node = nodeArray[edgeIndex];
-			labels.push(node.label ? node.label : '?')
-		}
-		nodelabelArray.push(labels.join(' > '));
-	}
-
-	const edgeLabelArray = [];
-	for (var index = 0; index < edgeArrays.length; index++) {
-		const edgeArray = edgeArrays[index];
-
-		const labels = [];
-		for (var edgeIndex = 0; edgeIndex < edgeArray.length; edgeIndex++) {
-			const edge = edgeArray[edgeIndex];
-			labels.push(edge.label ? edge.label : '?')
-		}
-		edgeLabelArray.push(labels.join(' > '));
-	}
-
-	const pathArray = [];
-	for (var index = 0; index < linearPathArrays.length; index++) {
-		const linearPathArray = linearPathArrays[index];
-
-		var first = true;
-		var paths = [];
-		for (var pathIndex = 0; pathIndex < linearPathArray.length; pathIndex++) {
-			const path = linearPathArray[pathIndex];
-
-			if (path === null || typeof path !== 'string' || path.trim().length === 0) {
-				continue;
-			}
-			if (first) {
-				paths.push(path);
-				first = false;
-			} else {
-				paths.push(path.replace(/^M/, 'L'));
-			}
-		}
-		pathArray.push(paths.join(''));
-	}
-
-	const durationArray = [];
-	for (var index = 0; index < nodeArrays.length; index++) {
-		const nodeArray = nodeArrays[index];
-
-		var pathDuration = 0;
-		for (var edgeIndex = 0; edgeIndex < nodeArray.length; edgeIndex++) {
-			const node = nodeArray[edgeIndex];
-			pathDuration += duration;
-		}
-		durationArray.push(Math.round(pathDuration * speed));
-	}
+PathsExplorer.prototype.createPlayPathArrays = function (pathArrays, duration, speed) {
 
 	var maxDuration = 0;
-	for (var index = 0; index < durationArray.length; index++) {
-		if (durationArray[index] > maxDuration) {
-			maxDuration = durationArray[index];
-		}
-	}
+	const playPathArray = [];
+	for (var index = 0; index < pathArrays.paths.length; index++) {
+		const pathArray = pathArrays.paths[index];
 
-	return { 'paths': pathArray, 'durations': durationArray, 'maxDuration': maxDuration, 'nodeLabels': nodelabelArray, 'edgeLabels': edgeLabelArray };
+		var first = true;
+		const linearPathArray = [];
+		var linearDuration = 0;
+		for (var pathIndex = 0; pathIndex < pathArray.length; pathIndex++) {
+
+			const edge = pathArray[pathIndex].edge;
+			if (edge !== null && edge.path !== null) {
+				const path = edge.path;
+				if (first) {
+					linearPathArray.push(path);
+					first = false;
+				} else {
+					linearPathArray.push(path.replace(/^M/, 'L'));
+				}
+				linearDuration += duration;
+			}
+
+			const node = pathArray[pathIndex].node;
+			if (node !== null && node.path !== null) {
+				const path = node.path;
+				if (first) {
+					linearPathArray.push(path);
+					first = false;
+				} else {
+					linearPathArray.push(path.replace(/^M/, 'L'));
+				}
+				linearDuration += duration;
+			}
+		}
+		linearDuration = Math.round(linearDuration * speed);
+		if (linearDuration > maxDuration) {
+			maxDuration = linearDuration;
+		}
+
+		const linearPath = linearPathArray.join('');
+		const linearLength = linearPathArray.length;
+		playPathArray.push({ 'path': linearPath, 'length': linearLength, 'duration': linearDuration });
+	}
+	const sortedPathArray = playPathArray.sort((a, b) => a.length - b.length);
+
+	return { 'paths': sortedPathArray, 'maxDuration': maxDuration };
 };
 
 /**
@@ -1364,11 +1333,9 @@ PathsExplorer.prototype.removePlayPathArrays = function (svgElement) {
 
 	var rootElement = this.getRootElement(svgElement);
 
-	var playGeometryElement = rootElement.querySelector('g[data-cell-id="pePlayGeometry"]');
+	var playGeometryElement = rootElement.querySelector('#pePlayGeometry');
 	if (playGeometryElement !== null) {
 		playGeometryElement.remove();
-		svgElement.setCurrentTime(0);
-		this.playPathArrays = null;
 	}
 
 	this.playPathArrays = null;
@@ -1384,22 +1351,21 @@ PathsExplorer.prototype.animatePlayPathArrays = function (svgElement, playPathAr
 
 	var rootElement = this.getRootElement(svgElement);
 
-	var playGeometryElement = rootElement.querySelector('g[data-cell-id="pePlayGeometry"]');
+	var playGeometryElement = rootElement.querySelector('#pePlayGeometry');
 	if (!playGeometryElement) {
 		playGeometryElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-		playGeometryElement.setAttribute('data-cell-id', 'pePlayGeometry');
+		playGeometryElement.id = 'pePlayGeometry';
+		playGeometryElement.classList.add('pePlayGeometry');
 		rootElement.appendChild(playGeometryElement);
 	} else {
-		svgElement.setCurrentTime(0);
 		return false;
 	}
 
-	const paths = playPathArrays.paths;
-	const durations = playPathArrays.durations;
+	const pathArray = playPathArrays.paths;
 
 	const defsElement = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
-	for (var index = 0; index < paths.length; index++) {
-		const path = paths[index];
+	for (var index = 0; index < pathArray.length; index++) {
+		const path = pathArray[index].path;
 
 		const pathElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
 		pathElement.setAttribute('id', 'pePlay' + index + 'Path');
@@ -1408,39 +1374,56 @@ PathsExplorer.prototype.animatePlayPathArrays = function (svgElement, playPathAr
 	}
 	playGeometryElement.appendChild(defsElement);
 
-	const playElements = [];
-	for (var index = 0; index < paths.length; index++) {
-		const duration = index < durations.length ? durations[index] : durations[durations.length];
 
-		const playElement = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-		playElement.setAttribute('data-cell-id', 'pePlay' + index);
-		playElement.setAttribute('r', '5');
-		playElement.setAttribute('fill', '#ef4444');
+	const playGeometryElements = [];
+	for (var index = 0; index < pathArray.length; index++) {
+		const duration = pathArray[index].duration;
+		// const duration = index < durations.length ? durations[index] : durations[durations.length];
+
+		const playGeometryElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+		playGeometryElement.id = 'pePlay' + index;
+		playGeometryElement.classList.add('pePlay');
+		playGeometryElements.push(playGeometryElement);
+
+		const circleElement = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+		circleElement.setAttribute('x', '0');
+		circleElement.setAttribute('y', '0');
+		circleElement.setAttribute('r', '5');
+		circleElement.setAttribute('fill', this.playColor);
+		playGeometryElement.appendChild(circleElement);
+
+		const textElement = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+		textElement.setAttribute('x', '0');
+		textElement.setAttribute('y', '0');
+		textElement.setAttribute('fill', '#ffffff');
+		textElement.setAttribute('font-size', '7px');
+		textElement.setAttribute('text-anchor', 'middle');
+		textElement.setAttribute('dominant-baseline', 'central');
+		textElement.textContent = String(index + 1);
+		playGeometryElement.appendChild(textElement);
 
 		const animateMotionElement = document.createElementNS('http://www.w3.org/2000/svg', 'animateMotion');
 		animateMotionElement.setAttribute('id', 'pePlay' + index + 'Motion');
 		animateMotionElement.setAttribute('dur', duration + 's');
 		animateMotionElement.setAttribute('repeatCount', '1');
 		animateMotionElement.setAttribute('fill', 'freeze');
-		animateMotionElement.setAttribute('rotate', 'auto');
+		animateMotionElement.setAttribute('rotate', '0');
+		playGeometryElement.appendChild(animateMotionElement);
 
 		const mpathElement = document.createElementNS('http://www.w3.org/2000/svg', 'mpath');
 		mpathElement.setAttribute('href', '#pePlay' + index + 'Path');
+		animateMotionElement.appendChild(mpathElement);
 
 		const setElement = document.createElementNS('http://www.w3.org/2000/svg', 'set');
-		setElement.setAttribute('attributeName', 'display');
-		setElement.setAttribute('to', 'none');
+		setElement.setAttribute('attributeName', 'visibility');
+		setElement.setAttribute('to', 'hidden');
 		setElement.setAttribute('begin', 'pePlay' + index + 'Motion.end+1s');
-
-		animateMotionElement.appendChild(mpathElement);
-		playElement.appendChild(animateMotionElement);
-		playElement.appendChild(setElement);
-		playElements.push(playElement);
+		playGeometryElement.appendChild(setElement);
 	}
 
 	svgElement.setCurrentTime(0);
-	for (var index = 0; index < playElements.length; index++) {
-		playGeometryElement.appendChild(playElements[index]);
+	for (var index = 0; index < playGeometryElements.length; index++) {
+		playGeometryElement.appendChild(playGeometryElements[index]);
 	}
 	return true;
 
@@ -1449,158 +1432,167 @@ PathsExplorer.prototype.animatePlayPathArrays = function (svgElement, playPathAr
 /**
  * Get route path arrays lazy
  */
-PathsExplorer.prototype.getRoutePathArrays = function (pathArrays) {
+PathsExplorer.prototype.getRoutePathArrays = function (pathMaps, pathArrays) {
 	if (this.routePathArrays === null) {
-		this.routePathArrays = this.createRoutePathArrays(pathArrays);
+		this.routePathArrays = this.createRoutePathArrays(pathMaps, pathArrays);
 		console.log(this.routePathArrays);
 	}
 	return this.routePathArrays;
 };
 
 /**
- * Create a shortest and longest route paths from edges
+ * Create a edge counts, missing edges, shortest and longest route edge paths
 */
-PathsExplorer.prototype.createRoutePathArrays = function (pathArrays) {
-	const edgePaths = this.getEdgeArrays(pathArrays);
-	// const edgeCountMap = new Map();
+PathsExplorer.prototype.createRoutePathArrays = function (pathMaps, pathArrays) {
 
-	var shortestRoutes = [edgePaths[0]];
-	var shortestRouteLength = edgePaths[0].length;
+	// Count edge visits
+	const countMap = new Map();
+	for (var index = 0; index < pathArrays.paths.length; index++) {
+		const pathArray = pathArrays.paths[index];
 
-	var longestRoutes = [edgePaths[0]];
-	var longestRouteLength = edgePaths[0].length;
+		for (var pathIndex = 0; pathIndex < pathArray.length; pathIndex++) {
+			const edge = pathArray[pathIndex].edge;
+			if (edge !== null) {
 
-	for (var index = 1; index < edgePaths.length; index++) {
-		const edgePath = edgePaths[index];
-
-		if (edgePath.length < shortestRouteLength) {
-			shortestRoutes = [edgePath];
-			shortestRouteLength = edgePath.length;
-		} else if (edgePath.length == shortestRouteLength) {
-			shortestRoutes.push(edgePath);
-		}
-
-		if (edgePath.length > longestRouteLength) {
-			longestRoutes = [edgePath];
-			longestRouteLength = edgePath.length
-		} else if (edgePath.length == longestRouteLength) {
-			longestRoutes.push(edgePath);
-		}
-
-		// for (var edgeIndex = 0; edgeIndex < edgePath.length; edgeIndex++) {
-		// 	const edge = edgePath[edgeIndex];
-		// 	const edgeCount = edgeCountMap.get(edge.id);
-		// 	if (edgeCount === undefined) {
-		// 		edgeCountMap.set(edge.id, 1);
-		// 	} else {
-		// 		edgeCountMap.set(edge.id, edgeCount + 1);
-		// 	}
-		// }
-	}
-
-	const edgeCountMap = new Map();
-	for (var index = 0; index < edgePaths.length; index++) {
-		const edgePath = edgePaths[index];
-
-		for (var edgeIndex = 0; edgeIndex < edgePath.length; edgeIndex++) {
-			const edge = edgePath[edgeIndex];
-			const edgeCount = edgeCountMap.get(edge.id);
-			if (edgeCount === undefined) {
-				edgeCountMap.set(edge.id, 1);
-			} else {
-				edgeCountMap.set(edge.id, edgeCount + 1);
+				const count = countMap.get(edge.id);
+				if (count === undefined) {
+					countMap.set(edge.id, 1);
+				} else {
+					countMap.set(edge.id, count + 1);
+				}
 			}
 		}
 	}
 
-	const edgeMissingSet = new Set();
-	for (const [id, edge] of this.pathMaps.edgeMap) {
-		const edgeCount = edgeCountMap.get(id);
-		if (edgeCount === undefined) {
-			edgeMissingSet.add(id);
+	// Missing edge, without visits
+	const missingSet = new Set();
+	for (const [id, edge] of pathMaps.edgeMap) {
+		const count = countMap.get(id);
+		if (count === undefined) {
+			missingSet.add(id);
 		}
 	}
 
-	const shortestRoutePaths = [];
-	for (var index = 0; index < shortestRoutes.length; index++) {
-		const shortestRoute = shortestRoutes[index];
-		const shortestEdges = this.uniqueRouteEdges(shortestRoute);
-		shortestRoutePaths.push(this.createLinearRouteArrays(shortestEdges));
-	}
-	const longestRoutePaths = [];
-	for (var index = 0; index < longestRoutes.length; index++) {
-		const longestRoute = longestRoutes[index];
-		const longestEdges = this.uniqueRouteEdges(longestRoute);
-		longestRoutePaths.push(this.createLinearRouteArrays(longestEdges));
+	// Shortest and longests arrays of edges
+	var shortestArrays = [];
+	var shortestLength = 0;
+
+	var longestArrays = [];
+	var longestLength = 0;
+
+	const edgeArrays = this.getEdgeArrays(pathArrays);
+	if (edgeArrays.length > 0) {
+
+		shortestArrays = [edgeArrays[0]];
+		shortestLength = edgeArrays[0].length;
+
+		longestArrays = [edgeArrays[0]];
+		longestLength = edgeArrays[0].length;
+
+		for (var index = 1; index < edgeArrays.length; index++) {
+			const edgeArray = edgeArrays[index];
+
+			if (edgeArray.length < shortestLength) {
+				shortestArrays = [edgeArray];
+				shortestLength = edgeArray.length;
+			} else if (edgeArray.length == shortestLength) {
+				shortestArrays.push(edgeArray);
+			}
+
+			if (edgeArray.length > longestLength) {
+				longestArrays = [edgeArray];
+				longestLength = edgeArray.length
+			} else if (edgeArray.length == longestLength) {
+				longestArrays.push(edgeArray);
+			}
+		}
 	}
 
-	return { 'shortests': shortestRoutePaths, 'longests': longestRoutePaths, 'edgeCountMap': edgeCountMap, 'edgeMissingSet': edgeMissingSet };
+	// Shortest and longest unique path array
+	const shortestArray = [];
+	for (var index = 0; index < shortestArrays.length; index++) {
+		const uniqueArray = this.uniqueArray(shortestArrays[index]);
+		shortestArray.push(this.linearPath(uniqueArray));
+	}
+	const longestArray = [];
+	for (var index = 0; index < longestArrays.length; index++) {
+		const uniqueArray = this.uniqueArray(longestArrays[index]);
+		longestArray.push(this.linearPath(uniqueArray));
+	}
+
+	return { 'shortests': shortestArray, 'longests': longestArray, 'countMap': countMap, 'missingSet': missingSet };
 };
 
-PathsExplorer.prototype.getPathLengths = function (paths) {
-	const pathLengths = [];
-	for (var index = 0; index < paths.length; index++) {
-		const path = paths[index];
-		pathLengths.push(path.length);
+/**
+ * Get edge arrays, exclude first null
+*/
+PathsExplorer.prototype.getEdgeArrays = function (pathArrays) {
+	const edgeArrays = [];
+	for (var index = 0; index < pathArrays.paths.length; index++) {
+		const pathArray = pathArrays.paths[index];
+
+		const edgeArray = [];
+		for (var pathIndex = 0; pathIndex < pathArray.length; pathIndex++) {
+			const edge = pathArray[pathIndex].edge;
+			if (edge !== null) {
+				edgeArray.push(edge);
+			}
+		}
+		edgeArrays.push(edgeArray);
 	}
-	return pathLengths;
-}
+	return edgeArrays;
+};
 
 /**
- * Removes repeted edges in a route
+ * Removes repeted values
 */
-PathsExplorer.prototype.uniqueRouteEdges = function (route) {
-	const edgeMap = new Map();
-	for (var index = 0; index < route.length; index++) {
-		const edge = route[index];
-		if (!edgeMap.has(edge.id)) {
-			edgeMap.set(edge.id, edge);
+PathsExplorer.prototype.uniqueArray = function (array) {
+	const map = new Map();
+	for (var index = 0; index < array.length; index++) {
+		const value = array[index];
+		if (!map.has(value.id)) {
+			map.set(value.id, value);
 		}
 	}
-	return Array.from(edgeMap.values());
+	return Array.from(map.values());
 }
 
 /**
- * Create a linear route path form a arrays. Supports path arrays, node arrays, or edge arrays.
- * Path are interrupted, respecting intermediate moves, contrary to play arrays where 
- * dots move continually over nodes and edges.
+ * Create a linear path form arrays. Supports path arrays, node arrays, or edge arrays.
+ * Path are interrupted, respecting intermediate moves, contrary to play arrays move 
+ * continually over nodes and edges.
 */
-PathsExplorer.prototype.createLinearRouteArrays = function (arrays) {
-	const paths = [];
+PathsExplorer.prototype.linearPath = function (arrays) {
+	const pathArray = [];
 	for (var index = 0; index < arrays.length; index++) {
 		const array = arrays[index];
 		if (array) {
 			if (typeof array == 'string' && array.trim().length > 0) {
-				paths.push(array);
+				pathArray.push(array);
 			} else if (array.path && typeof array.path == 'string' && array.path.trim().length > 0) {
-				paths.push(array.path);
+				pathArray.push(array.path);
 			}
 		}
 	}
-	if (paths.length <= 0) {
+	if (pathArray.length <= 0) {
 		return null;
 	}
-	return paths.join(' ');
+	return pathArray.join(' ');
 };
 
 /**
  * Remove routes and arrays
 */
 PathsExplorer.prototype.removeRoutePathArrays = function (svgElement) {
+	const rootElement = this.getRootElement(svgElement);
 
-	var rootElement = this.getRootElement(svgElement);
-
-	var routeGeometryElement = rootElement.querySelector('g[data-cell-id="peRoutesGeometry"]');
-	if (routeGeometryElement) {
-		routeGeometryElement.remove();
+	const routeGeometryElements = rootElement.querySelectorAll('#peRoutesGeometry, #peEdgesGeometry');
+	if (routeGeometryElements.length > 0) {
+		for (var index = 0; index < routeGeometryElements.length; index++) {
+			routeGeometryElements[index].remove();
+		}
 	}
 
-	var edgesGeometryElement = rootElement.querySelector('g[data-cell-id="peEdgesGeometry"]');
-	if (edgesGeometryElement) {
-		edgesGeometryElement.remove();
-	}
-
-	this.routePathArrays = null;
 	this.routePathArrays = null;
 };
 
@@ -1621,17 +1613,17 @@ PathsExplorer.prototype.getRouteStatus = function (routePathArrays) {
 				'longests(' +
 				routePathArrays.longests.length + ')&nbsp;' :
 				'longest&nbsp;') : '') +
-		(routePathArrays.edgeCountMap.size > 0 ?
+		(routePathArrays.countMap.size > 0 ?
 			'<span style="font-weight: bold;">#</span>' +
-			(routePathArrays.edgeCountMap.size > 1 ?
+			(routePathArrays.countMap.size > 1 ?
 				'edges(' +
-				routePathArrays.edgeCountMap.size + ')&nbsp;' :
+				routePathArrays.countMap.size + ')&nbsp;' :
 				'edge&nbsp;') : '') +
-		(routePathArrays.edgeMissingSet.size > 0 ?
+		(routePathArrays.missingSet.size > 0 ?
 			'<span style="color: ' + this.routeMissingColor + ';">#</span>' +
-			(routePathArrays.edgeMissingSet.size > 1 ?
+			(routePathArrays.missingSet.size > 1 ?
 				'missing(' +
-				routePathArrays.edgeMissingSet.size + ')' :
+				routePathArrays.missingSet.size + ')' :
 				'missing') : '');
 
 	return routeStatus;
@@ -1641,38 +1633,39 @@ PathsExplorer.prototype.getRouteStatus = function (routePathArrays) {
  * Hide route paths
 */
 PathsExplorer.prototype.hideRoutePathArrays = function (svgElement) {
+	const rootElement = this.getRootElement(svgElement);
 
-	var rootElement = this.getRootElement(svgElement);
-
-	var routeGeometryElement = rootElement.querySelector('g[data-cell-id="peRoutesGeometry"]');
-	if (routeGeometryElement) {
-		routeGeometryElement.setAttribute('display', 'none');
+	const routeGeometryElements = rootElement.querySelectorAll('#peRoutesGeometry, #peEdgesGeometry');
+	if (routeGeometryElements.length > 0) {
+		for (var index = 0; index < routeGeometryElements.length; index++) {
+			routeGeometryElements[index].setAttribute('visibility', 'hidden');
+		}
 	}
 
-	var edgeGeometryElement = rootElement.querySelector('g[data-cell-id="peEdgesGeometry"]');
-	if (edgeGeometryElement) {
-		edgeGeometryElement.setAttribute('display', 'none');
-	}
 };
 
 /**
  * Show route paths
 */
-PathsExplorer.prototype.showRoutePathArrays = function (svgElement, routePathArrays) {
+PathsExplorer.prototype.showRoutePathArrays = function (svgElement, pathMaps, routePathArrays) {
+	const rootElement = this.getRootElement(svgElement);
 
-	var rootElement = this.getRootElement(svgElement);
-
-	var routeGeometryElement = rootElement.querySelector('g[data-cell-id="peRoutesGeometry"]');
-	if (!routeGeometryElement) {
-		routeGeometryElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-		routeGeometryElement.setAttribute('data-cell-id', 'peRoutesGeometry');
-		rootElement.prepend(routeGeometryElement);
-	} else {
-		if (routeGeometryElement.hasAttribute('display') && routeGeometryElement.getAttribute('display') === 'none') {
-			routeGeometryElement.removeAttribute('display');
-			return;
+	// Existing route geometries toggle 
+	const routeGeometryElements = rootElement.querySelectorAll('#peRoutesGeometry, #peEdgesGeometry');
+	if (routeGeometryElements.length > 0) {
+		for (let index = 0; index < routeGeometryElements.length; index++) {
+			const geometryElement = routeGeometryElements[index];
+			if (geometryElement.hasAttribute('visibility') && geometryElement.getAttribute('visibility') === 'hidden') {
+				geometryElement.removeAttribute('visibility');
+			}
 		}
+		return;
 	}
+
+	// Create route geometry
+	const routeGeometryElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+	routeGeometryElement.id = 'peRoutesGeometry';
+	rootElement.prepend(routeGeometryElement);
 
 	for (var index = 0; index < routePathArrays.longests.length; index++) {
 		const longestPath = routePathArrays.longests[index];
@@ -1698,27 +1691,21 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, routePathArr
 		routeGeometryElement.appendChild(shortestElement);
 	}
 
-	var edgeGeometryElement = rootElement.querySelector('g[data-cell-id="peEdgesGeometry"]');
-	if (!edgeGeometryElement) {
-		edgeGeometryElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-		edgeGeometryElement.setAttribute('data-cell-id', 'peEdgesGeometry');
-		rootElement.appendChild(edgeGeometryElement);
-	} else {
-		if (edgeGeometryElement.hasAttribute('display') && edgeGeometryElement.getAttribute('display') === 'none') {
-			edgeGeometryElement.removeAttribute('display');
-			return;
-		}
-	}
+
+	// Create edge geometry
+	const edgeGeometryElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+	edgeGeometryElement.id = 'peEdgesGeometry';
+	rootElement.appendChild(edgeGeometryElement);
 
 	var index = 0;
-	for (const [id, edgeCount] of routePathArrays.edgeCountMap) {
-		const edge = this.pathMaps.edgeMap.get(id); // TODO: this.pathMaps as parameter
+	for (const [id, count] of routePathArrays.countMap) {
+		const edge = pathMaps.edgeMap.get(id);
 		if (edge === undefined || edge.path === null) {
 			console.warn(id + ' edge undefined or with no path');
 			continue;
 		}
 
-		const node = this.pathMaps.nodeMap.get(edge.source); // TODO: this.pathMaps as parameter
+		const node = pathMaps.nodeMap.get(edge.source);
 		if (node === undefined || node.path === null) {
 			console.warn(edge.source + ' node undefined or with no path');
 		}
@@ -1739,21 +1726,21 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, routePathArr
 		}
 		edgeTextElement.setAttribute('font-size', '8px');
 		edgeTextElement.setAttribute('fill', this.statLabelColorVisit); //  'light-dark(#000000, var(--ge-light-color, #ffffff))'
-		edgeTextElement.textContent = '#' + String(edgeCount);
+		edgeTextElement.textContent = '#' + String(count);
 		edgeGeometryElement.appendChild(edgeTextElement);
 
 		index++;
 	}
 
 	index = 0;
-	for (const id of routePathArrays.edgeMissingSet) {
-		const edge = this.pathMaps.edgeMap.get(id); // TODO: this.pathMaps as parameter
+	for (const id of routePathArrays.missingSet) {
+		const edge = pathMaps.edgeMap.get(id);
 		if (edge === undefined || edge.path === null) {
 			console.warn(id + ' edge undefined or with no path');
 			continue;
 		}
 
-		const node = this.pathMaps.nodeMap.get(edge.source); // TODO: this.pathMaps as parameter
+		const node = pathMaps.nodeMap.get(edge.source);
 		if (node === undefined || node.path === null) {
 			console.warn(edge.source + ' node undefined or with no path');
 		}
@@ -1776,14 +1763,6 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, routePathArr
 		edgeTextElement.setAttribute('fill', this.routeMissingColor);
 		edgeTextElement.textContent = '#0';
 		edgeGeometryElement.appendChild(edgeTextElement);
-
-		// const edgeElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-		// edgeElement.setAttribute('id', 'peRouteMissing' + index);
-		// edgeElement.setAttribute('d', edge.path);
-		// edgeElement.setAttribute('fill', 'none');
-		// edgeElement.setAttribute('stroke-width', '1');
-		// edgeElement.setAttribute('stroke', this.routeMissingColor);
-		// routeGeometryElement.appendChild(edgeElement);
 
 		index++;
 	}
@@ -2252,7 +2231,6 @@ PathsExplorer.prototype.showStatPathMaps = function (svgElement, statPathMaps) {
 
 		const statElement = document.createElement('div');
 		statElement.id = id + '-label-stat';
-		statElement.setAttribute('data-cell-id', id + '-label-stat');
 		statElement.classList.add('peStat');
 		statElement.style.fontSize = (labelElementFontSize - 3) + 'px';
 		statElement.style.lineHeight = '1';
@@ -2286,7 +2264,6 @@ PathsExplorer.prototype.showStatPathMaps = function (svgElement, statPathMaps) {
 		if (!statElement) {
 			statElement = document.createElement('div');
 			statElement.id = id + '-label-stat';
-			statElement.setAttribute('data-cell-id', id + '-label-stat');
 			statElement.classList.add('peStat');
 			statElement.style.fontSize = (labelElementFontSize - 3) + 'px';
 			labelElement.appendChild(statElement);
@@ -2312,7 +2289,6 @@ PathsExplorer.prototype.showStatPathMaps = function (svgElement, statPathMaps) {
 		if (!statElement) {
 			statElement = document.createElement('div');
 			statElement.id = id + '-label-stat';
-			statElement.setAttribute('data-cell-id', id + '-label-stat');
 			statElement.classList.add('peStat');
 			statElement.style.fontSize = (labelElementFontSize - 3) + 'px';
 			labelElement.appendChild(statElement);
