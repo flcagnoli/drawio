@@ -22,7 +22,7 @@ function PathsExplorer(srouceGraph) {
 
 	this.status = null;
 	this.walk = null;
-	this.play = false;
+	this.play = null;
 	this.route = false;
 	this.stat = false;
 
@@ -107,7 +107,7 @@ PathsExplorer.prototype.playChange = function () {
 	}
 
 	if (this.playPathArrays !== null) {
-		if (this.play) {
+		if (this.play !== null) {
 			if (!svgElement.animationsPaused()) {
 				svgElement.pauseAnimations();
 				console.log('Paused');
@@ -119,7 +119,7 @@ PathsExplorer.prototype.playChange = function () {
 			}
 		}
 	}
-	
+
 	const animate =
 		this.animatePlayPathArrays(svgElement, this.getPlayPathArrays(
 			this.getPathArrays(
@@ -129,10 +129,15 @@ PathsExplorer.prototype.playChange = function () {
 
 	this.clearStatus();
 	if (animate) {
-		this.setStatus(
-			this.getPlayStatus('Playing', this.playPathArrays.paths.length),
-			this.playPathArrays.maxDuration,
-			this.getPlayStatus('Play ended', this.playPathArrays.paths.length));
+		if (this.playPathArrays !== null) {
+			this.setStatus(
+				this.getPlayStatus('Playing', this.playPathArrays.paths.length, this.playPathArrays.maxDuration + 1),
+				this.playPathArrays.maxDuration + 1,
+				this.getPlayStatus('Play ended', this.playPathArrays.paths.length, this.playPathArrays.maxDuration + 1));
+		} else {
+			this.setStatus('Playing');
+			console.warn('Playing without play path arrays');
+		}
 
 		if (this.isRoute()) {
 			this.showRoutePathArrays(svgElement,
@@ -154,18 +159,30 @@ PathsExplorer.prototype.playChange = function () {
 		this.setStat(true);
 	} else {
 		svgElement.setCurrentTime(0);
-		this.setStatus(
-			this.getPlayStatus('Re-playing', this.playPathArrays.paths.length),
-			this.playPathArrays.maxDuration,
-			this.getPlayStatus('Re-play ended', this.playPathArrays.paths.length));
+		if (this.playPathArrays !== null) {
+			this.setStatus(
+				this.getPlayStatus('Re-playing', this.playPathArrays.paths.length, this.playPathArrays.maxDuration + 1),
+				this.playPathArrays.maxDuration + 1,
+				this.getPlayStatus('Re-play ended', this.playPathArrays.paths.length, this.playPathArrays.maxDuration + 1));
+		} else {
+			this.setStatus('Re-playing');
+			console.warn('Playing without play path arrays');
+		}
 	}
-	this.play = true;
+
+	if (this.playPathArrays !== null) {
+		this.play = setTimeout(() => {
+			this.play = null;
+		}, Math.round((this.playPathArrays.maxDuration +1) * 1000));
+	} else {
+		this.play = null;
+	}
 };
 
-PathsExplorer.prototype.getPlayStatus = function (label, total) {
+PathsExplorer.prototype.getPlayStatus = function (label, total, duration) {
 	return label + ' ' +
 		'<span style="color: ' + this.playColor + ';">' + total + '</span>&nbsp;' +
-		'paths (' + this.playPathArrays.maxDuration + 's)';
+		'paths (' + duration + 's)';
 }
 
 /**
@@ -1319,7 +1336,6 @@ PathsExplorer.prototype.removePlayPathArrays = function (svgElement) {
 	var playGeometryElement = rootElement.querySelector('#pePlayGeometry');
 	if (playGeometryElement !== null) {
 		playGeometryElement.remove();
-		this.playPathArrays = null;
 	}
 
 	this.playPathArrays = null;
