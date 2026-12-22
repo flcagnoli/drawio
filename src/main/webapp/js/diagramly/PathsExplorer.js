@@ -78,10 +78,10 @@ PathsExplorer.prototype.graphChange = function () {
 
 	if (this.isRoute()) {
 		this.showRoutePathArrays(svgElement,
-			this.getPathMaps(svgElement, this.graph.getModel()), 
+			this.getPathMaps(svgElement, this.graph.getModel()),
 			this.getRoutePathArrays(
 				this.getPathMaps(svgElement, this.graph.getModel()),
-				this.getPathArrays( 
+				this.getPathArrays(
 					this.getPathMaps(svgElement, this.graph.getModel()), this.maxDepth, this.maxVisited)
 			)
 		);
@@ -106,13 +106,29 @@ PathsExplorer.prototype.playChange = function () {
 		this.clearWalk();
 	}
 
-	this.play = this.animatePlayPathArrays(svgElement, this.getPlayPathArrays(
-		this.getPathArrays(
-			this.getPathMaps(svgElement, this.graph.getModel()), this.maxDepth, this.maxVisited),
-		this.duration, this.speed));
+	if (this.playPathArrays !== null) {
+		if (this.play) {
+			if (!svgElement.animationsPaused()) {
+				svgElement.pauseAnimations();
+				console.log('Paused');
+				return;
+			} else {
+				svgElement.unpauseAnimations();
+				console.log('Unpause');
+				return;
+			}
+		}
+	}
+	
+	const animate =
+		this.animatePlayPathArrays(svgElement, this.getPlayPathArrays(
+			this.getPathArrays(
+				this.getPathMaps(svgElement, this.graph.getModel()), this.maxDepth, this.maxVisited),
+			this.duration, this.speed)
+		);
 
 	this.clearStatus();
-	if (this.play) {
+	if (animate) {
 		this.setStatus(
 			this.getPlayStatus('Playing', this.playPathArrays.paths.length),
 			this.playPathArrays.maxDuration,
@@ -137,11 +153,13 @@ PathsExplorer.prototype.playChange = function () {
 		);
 		this.setStat(true);
 	} else {
+		svgElement.setCurrentTime(0);
 		this.setStatus(
 			this.getPlayStatus('Re-playing', this.playPathArrays.paths.length),
 			this.playPathArrays.maxDuration,
 			this.getPlayStatus('Re-play ended', this.playPathArrays.paths.length));
 	}
+	this.play = true;
 };
 
 PathsExplorer.prototype.getPlayStatus = function (label, total) {
@@ -1298,10 +1316,9 @@ PathsExplorer.prototype.removePlayPathArrays = function (svgElement) {
 
 	var rootElement = this.getRootElement(svgElement);
 
-	var playGeometryElement = rootElement.querySelector('g[data-cell-id="pePlayGeometry"]');
+	var playGeometryElement = rootElement.querySelector('#pePlayGeometry');
 	if (playGeometryElement !== null) {
 		playGeometryElement.remove();
-		svgElement.setCurrentTime(0);
 		this.playPathArrays = null;
 	}
 
@@ -1318,18 +1335,17 @@ PathsExplorer.prototype.animatePlayPathArrays = function (svgElement, playPathAr
 
 	var rootElement = this.getRootElement(svgElement);
 
-	var playGeometryElement = rootElement.querySelector('g[data-cell-id="pePlayGeometry"]');
+	var playGeometryElement = rootElement.querySelector('#pePlayGeometry');
 	if (!playGeometryElement) {
 		playGeometryElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-		playGeometryElement.setAttribute('data-cell-id', 'pePlayGeometry');
+		playGeometryElement.id = 'pePlayGeometry';
+		playGeometryElement.classList.add('pePlayGeometry');
 		rootElement.appendChild(playGeometryElement);
 	} else {
-		svgElement.setCurrentTime(0);
 		return false;
 	}
 
 	const pathArray = playPathArrays.paths;
-	const durations = playPathArrays.durations;
 
 	const defsElement = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
 	for (var index = 0; index < pathArray.length; index++) {
@@ -1349,7 +1365,8 @@ PathsExplorer.prototype.animatePlayPathArrays = function (svgElement, playPathAr
 		// const duration = index < durations.length ? durations[index] : durations[durations.length];
 
 		const playGeometryElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-		playGeometryElement.setAttribute('data-cell-id', 'pePlay' + index);
+		playGeometryElement.id = 'pePlay' + index;
+		playGeometryElement.classList.add('pePlay');
 		playGeometryElements.push(playGeometryElement);
 
 		const circleElement = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
@@ -1382,8 +1399,8 @@ PathsExplorer.prototype.animatePlayPathArrays = function (svgElement, playPathAr
 		animateMotionElement.appendChild(mpathElement);
 
 		const setElement = document.createElementNS('http://www.w3.org/2000/svg', 'set');
-		setElement.setAttribute('attributeName', 'display');
-		setElement.setAttribute('to', 'none');
+		setElement.setAttribute('attributeName', 'visibility');
+		setElement.setAttribute('to', 'hidden');
 		setElement.setAttribute('begin', 'pePlay' + index + 'Motion.end+1s');
 		playGeometryElement.appendChild(setElement);
 	}
@@ -1553,7 +1570,7 @@ PathsExplorer.prototype.linearPath = function (arrays) {
 PathsExplorer.prototype.removeRoutePathArrays = function (svgElement) {
 	const rootElement = this.getRootElement(svgElement);
 
-	const routeGeometryElements = rootElement.querySelectorAll('g[data-cell-id="peRoutesGeometry"], g[data-cell-id="peEdgesGeometry"]');
+	const routeGeometryElements = rootElement.querySelectorAll('#peRoutesGeometry, #peEdgesGeometry');
 	if (routeGeometryElements.length > 0) {
 		for (var index = 0; index < routeGeometryElements.length; index++) {
 			routeGeometryElements[index].remove();
@@ -1602,7 +1619,7 @@ PathsExplorer.prototype.getRouteStatus = function (routePathArrays) {
 PathsExplorer.prototype.hideRoutePathArrays = function (svgElement) {
 	const rootElement = this.getRootElement(svgElement);
 
-	const routeGeometryElements = rootElement.querySelectorAll('g[data-cell-id="peRoutesGeometry"], g[data-cell-id="peEdgesGeometry"]');
+	const routeGeometryElements = rootElement.querySelectorAll('#peRoutesGeometry, #peEdgesGeometry');
 	if (routeGeometryElements.length > 0) {
 		for (var index = 0; index < routeGeometryElements.length; index++) {
 			routeGeometryElements[index].setAttribute('visibility', 'hidden');
@@ -1618,7 +1635,7 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, pathMaps, ro
 	const rootElement = this.getRootElement(svgElement);
 
 	// Existing route geometries toggle 
-	const routeGeometryElements = rootElement.querySelectorAll('g[data-cell-id="peRoutesGeometry"], g[data-cell-id="peEdgesGeometry"]');
+	const routeGeometryElements = rootElement.querySelectorAll('#peRoutesGeometry, #peEdgesGeometry');
 	if (routeGeometryElements.length > 0) {
 		for (let index = 0; index < routeGeometryElements.length; index++) {
 			const geometryElement = routeGeometryElements[index];
@@ -1631,7 +1648,7 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, pathMaps, ro
 
 	// Create route geometry
 	const routeGeometryElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-	routeGeometryElement.setAttribute('data-cell-id', 'peRoutesGeometry');
+	routeGeometryElement.id = 'peRoutesGeometry';
 	rootElement.prepend(routeGeometryElement);
 
 	for (var index = 0; index < routePathArrays.longests.length; index++) {
@@ -1661,7 +1678,7 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, pathMaps, ro
 
 	// Create edge geometry
 	const edgeGeometryElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-	edgeGeometryElement.setAttribute('data-cell-id', 'peEdgesGeometry');
+	edgeGeometryElement.id = 'peEdgesGeometry';
 	rootElement.appendChild(edgeGeometryElement);
 
 	var index = 0;
@@ -2198,7 +2215,6 @@ PathsExplorer.prototype.showStatPathMaps = function (svgElement, statPathMaps) {
 
 		const statElement = document.createElement('div');
 		statElement.id = id + '-label-stat';
-		statElement.setAttribute('data-cell-id', id + '-label-stat');
 		statElement.classList.add('peStat');
 		statElement.style.fontSize = (labelElementFontSize - 3) + 'px';
 		statElement.style.lineHeight = '1';
@@ -2232,7 +2248,6 @@ PathsExplorer.prototype.showStatPathMaps = function (svgElement, statPathMaps) {
 		if (!statElement) {
 			statElement = document.createElement('div');
 			statElement.id = id + '-label-stat';
-			statElement.setAttribute('data-cell-id', id + '-label-stat');
 			statElement.classList.add('peStat');
 			statElement.style.fontSize = (labelElementFontSize - 3) + 'px';
 			labelElement.appendChild(statElement);
@@ -2258,7 +2273,6 @@ PathsExplorer.prototype.showStatPathMaps = function (svgElement, statPathMaps) {
 		if (!statElement) {
 			statElement = document.createElement('div');
 			statElement.id = id + '-label-stat';
-			statElement.setAttribute('data-cell-id', id + '-label-stat');
 			statElement.classList.add('peStat');
 			statElement.style.fontSize = (labelElementFontSize - 3) + 'px';
 			labelElement.appendChild(statElement);
