@@ -77,10 +77,14 @@ PathsExplorer.prototype.graphChange = function () {
 	this.linkPathsMaps(svgElement, this.pathMaps);
 
 	if (this.isRoute()) {
-		this.showRoutePathArrays(svgElement, this.getRoutePathArrays(
-			this.getPathArrays(
-				this.getPathMaps(svgElement, this.graph.getModel()), this.maxDepth, this.maxVisited)
-		));
+		this.showRoutePathArrays(svgElement,
+			this.getPathMaps(svgElement, this.graph.getModel()), 
+			this.getRoutePathArrays(
+				this.getPathMaps(svgElement, this.graph.getModel()),
+				this.getPathArrays( 
+					this.getPathMaps(svgElement, this.graph.getModel()), this.maxDepth, this.maxVisited)
+			)
+		);
 	}
 }
 
@@ -116,7 +120,9 @@ PathsExplorer.prototype.playChange = function () {
 
 		if (this.isRoute()) {
 			this.showRoutePathArrays(svgElement,
+				this.getPathMaps(svgElement, this.graph.getModel()),
 				this.getRoutePathArrays(
+					this.getPathMaps(svgElement, this.graph.getModel()),
 					this.getPathArrays(
 						this.getPathMaps(svgElement, this.graph.getModel()), this.maxDepth, this.maxVisited)
 				)
@@ -221,7 +227,9 @@ PathsExplorer.prototype.routesChange = function (checked) {
 	}
 
 	this.showRoutePathArrays(svgElement,
+		this.getPathMaps(svgElement, this.graph.getModel()),
 		this.getRoutePathArrays(
+			this.getPathMaps(svgElement, this.graph.getModel()),
 			this.getPathArrays(
 				this.getPathMaps(svgElement, this.graph.getModel()), this.maxDepth, this.maxVisited)
 		)
@@ -1391,9 +1399,9 @@ PathsExplorer.prototype.animatePlayPathArrays = function (svgElement, playPathAr
 /**
  * Get route path arrays lazy
  */
-PathsExplorer.prototype.getRoutePathArrays = function (pathArrays) {
+PathsExplorer.prototype.getRoutePathArrays = function (pathMaps, pathArrays) {
 	if (this.routePathArrays === null) {
-		this.routePathArrays = this.createRoutePathArrays(pathArrays);
+		this.routePathArrays = this.createRoutePathArrays(pathMaps, pathArrays);
 		console.log(this.routePathArrays);
 	}
 	return this.routePathArrays;
@@ -1402,7 +1410,7 @@ PathsExplorer.prototype.getRoutePathArrays = function (pathArrays) {
 /**
  * Create a edge counts, missing edges, shortest and longest route edge paths
 */
-PathsExplorer.prototype.createRoutePathArrays = function (pathArrays) {
+PathsExplorer.prototype.createRoutePathArrays = function (pathMaps, pathArrays) {
 
 	// Count edge visits
 	const countMap = new Map();
@@ -1425,7 +1433,7 @@ PathsExplorer.prototype.createRoutePathArrays = function (pathArrays) {
 
 	// Missing edge, without visits
 	const missingSet = new Set();
-	for (const [id, edge] of this.pathMaps.edgeMap) {
+	for (const [id, edge] of pathMaps.edgeMap) {
 		const count = countMap.get(id);
 		if (count === undefined) {
 			missingSet.add(id);
@@ -1606,7 +1614,7 @@ PathsExplorer.prototype.hideRoutePathArrays = function (svgElement) {
 /**
  * Show route paths
 */
-PathsExplorer.prototype.showRoutePathArrays = function (svgElement, routePathArrays) {
+PathsExplorer.prototype.showRoutePathArrays = function (svgElement, pathMaps, routePathArrays) {
 	const rootElement = this.getRootElement(svgElement);
 
 	// Existing route geometries toggle 
@@ -1658,13 +1666,13 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, routePathArr
 
 	var index = 0;
 	for (const [id, count] of routePathArrays.countMap) {
-		const edge = this.pathMaps.edgeMap.get(id); // TODO: this.pathMaps as parameter
+		const edge = pathMaps.edgeMap.get(id);
 		if (edge === undefined || edge.path === null) {
 			console.warn(id + ' edge undefined or with no path');
 			continue;
 		}
 
-		const node = this.pathMaps.nodeMap.get(edge.source); // TODO: this.pathMaps as parameter
+		const node = pathMaps.nodeMap.get(edge.source);
 		if (node === undefined || node.path === null) {
 			console.warn(edge.source + ' node undefined or with no path');
 		}
@@ -1693,13 +1701,13 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, routePathArr
 
 	index = 0;
 	for (const id of routePathArrays.missingSet) {
-		const edge = this.pathMaps.edgeMap.get(id); // TODO: this.pathMaps as parameter
+		const edge = pathMaps.edgeMap.get(id);
 		if (edge === undefined || edge.path === null) {
 			console.warn(id + ' edge undefined or with no path');
 			continue;
 		}
 
-		const node = this.pathMaps.nodeMap.get(edge.source); // TODO: this.pathMaps as parameter
+		const node = pathMaps.nodeMap.get(edge.source);
 		if (node === undefined || node.path === null) {
 			console.warn(edge.source + ' node undefined or with no path');
 		}
