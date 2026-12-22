@@ -15,6 +15,7 @@ function PathsExplorer(srouceGraph) {
 
 	this.pathMaps = null;
 	this.pathArrays = null;
+	this.pathLimit = 36864 // 192^2
 
 	this.playPathArrays = null;
 	this.routePathArrays = null;
@@ -75,7 +76,7 @@ PathsExplorer.prototype.playButtonLabel = '\u25b6';
 PathsExplorer.prototype.pauseButtonLabel = '\u23f8';
 PathsExplorer.prototype.stopButtonLabel = '\u23f9';
 PathsExplorer.prototype.routeSampleLabel = '\u2265';
-
+PathsExplorer.prototype.pathLimitLabel = '\u2265';
 
 /**
  * Detect graph pan and zoom
@@ -98,7 +99,7 @@ PathsExplorer.prototype.graphChange = function () {
 			this.getRoutePathArrays(
 				this.getPathMaps(svgElement, this.graph.getModel()),
 				this.getPathArrays(
-					this.getPathMaps(svgElement, this.graph.getModel()), this.maxDepth, this.maxVisited),
+					this.getPathMaps(svgElement, this.graph.getModel()), this.maxDepth, this.maxVisited, this.pathLimit),
 				this.routeSample
 			)
 		);
@@ -135,7 +136,7 @@ PathsExplorer.prototype.playChange = function () {
 			this.playRemaining = this.playRemaining - Math.ceil(performance.now() - this.playAt);
 			document.getElementById('pePlayLabel').innerHTML = this.playButtonLabel;
 
-			this.setStatus(this.getPlayStatus('Paused', this.playSample, this.playPathArrays.paths.length, Math.round(this.playRemaining / 1000)));
+			this.setStatus(this.getPlayStatus('Paused', this.playSample, this.pathLimit, this.playPathArrays.paths.length, Math.round(this.playRemaining / 1000)));
 		} else {
 			svgElement.unpauseAnimations();
 
@@ -154,9 +155,9 @@ PathsExplorer.prototype.playChange = function () {
 			document.getElementById('pePlayLabel').innerHTML = this.pauseButtonLabel;
 
 			this.setStatus(
-				this.getPlayStatus('Playing', this.playSample, this.playPathArrays.paths.length, Math.round(this.playRemaining / 1000)),
+				this.getPlayStatus('Playing', this.playSample, this.pathLimit, this.playPathArrays.paths.length, Math.round(this.playRemaining / 1000)),
 				Math.round(this.playRemaining / 1000),
-				this.getPlayStatus('Play ended', this.playSample, this.playPathArrays.paths.length, this.playPathArrays.maxDuration + 1));
+				this.getPlayStatus('Play ended', this.playSample, this.pathLimit, this.playPathArrays.paths.length, this.playPathArrays.maxDuration + 1));
 		}
 		return;
 	}
@@ -164,7 +165,7 @@ PathsExplorer.prototype.playChange = function () {
 	const animate =
 		this.animatePlayPathArrays(svgElement, this.getPlayPathArrays(
 			this.getPathArrays(
-				this.getPathMaps(svgElement, this.graph.getModel()), this.maxDepth, this.maxVisited),
+				this.getPathMaps(svgElement, this.graph.getModel()), this.maxDepth, this.maxVisited, this.pathLimit),
 			this.duration, this.speed),
 			this.playSample
 		);
@@ -177,7 +178,7 @@ PathsExplorer.prototype.playChange = function () {
 				this.getRoutePathArrays(
 					this.getPathMaps(svgElement, this.graph.getModel()),
 					this.getPathArrays(
-						this.getPathMaps(svgElement, this.graph.getModel()), this.maxDepth, this.maxVisited),
+						this.getPathMaps(svgElement, this.graph.getModel()), this.maxDepth, this.maxVisited, this.pathLimit),
 					this.routeSample
 				)
 			);
@@ -187,7 +188,7 @@ PathsExplorer.prototype.playChange = function () {
 		this.showStatPathMaps(svgElement,
 			this.getStatPathArrays(
 				this.getPathArrays(
-					this.getPathMaps(svgElement, this.graph.getModel()), this.maxDepth, this.maxVisited)
+					this.getPathMaps(svgElement, this.graph.getModel()), this.maxDepth, this.maxVisited, this.pathLimit)
 			)
 		);
 		this.setStat(true);
@@ -195,9 +196,9 @@ PathsExplorer.prototype.playChange = function () {
 
 	if (this.playPathArrays !== null) {
 		this.setStatus(
-			this.getPlayStatus('Playing', this.playSample, this.playPathArrays.paths.length, this.playPathArrays.maxDuration + 1),
+			this.getPlayStatus('Playing', this.playSample, this.pathLimit, this.playPathArrays.paths.length, this.playPathArrays.maxDuration + 1),
 			this.playPathArrays.maxDuration + 1,
-			this.getPlayStatus('Play ended', this.playSample, this.playPathArrays.paths.length, this.playPathArrays.maxDuration + 1));
+			this.getPlayStatus('Play ended', this.playSample, this.pathLimit, this.playPathArrays.paths.length, this.playPathArrays.maxDuration + 1));
 
 		// Play timer start
 		this.play = setTimeout(() => {
@@ -214,10 +215,12 @@ PathsExplorer.prototype.playChange = function () {
 	}
 };
 
-PathsExplorer.prototype.getPlayStatus = function (label, sample, total, duration) {
+PathsExplorer.prototype.getPlayStatus = function (label, sample, limit, total, duration) {
 	return label + ' ' +
 		(total > sample ? '<span style="color: ' + this.playColorSample + ';">' + sample + '</span> of&nbsp;' : '') +
-		'<span style="color: ' + this.playColor + ';">' + total + '</span>&nbsp;' +
+		'<span style="color: ' + this.playColor + ';">' +
+		(total >= limit ? this.pathLimitLabel : '') +
+		total + '</span>&nbsp;' +
 		'paths (' + duration + 's)';
 }
 
@@ -240,7 +243,7 @@ PathsExplorer.prototype.stopChange = function () {
 
 	if (this.playPathArrays !== null) {
 		svgElement.setCurrentTime(this.playPathArrays.maxDuration + 1);
-		this.setStatus(this.getPlayStatus('Stop', this.playSample, this.playPathArrays.paths.length, this.playPathArrays.maxDuration + 1));
+		this.setStatus(this.getPlayStatus('Stop', this.playSample, this.pathLimit, this.playPathArrays.paths.length, this.playPathArrays.maxDuration + 1));
 	} else {
 		this.setStatus('Nothing to stop');
 	}
@@ -306,7 +309,7 @@ PathsExplorer.prototype.routesChange = function (checked) {
 		this.getRoutePathArrays(
 			this.getPathMaps(svgElement, this.graph.getModel()),
 			this.getPathArrays(
-				this.getPathMaps(svgElement, this.graph.getModel()), this.maxDepth, this.maxVisited),
+				this.getPathMaps(svgElement, this.graph.getModel()), this.maxDepth, this.maxVisited, this.pathLimit),
 			this.routeSample
 		)
 	);
@@ -349,7 +352,7 @@ PathsExplorer.prototype.statsChange = function (checked) {
 	this.showStatPathMaps(svgElement,
 		this.getStatPathArrays(
 			this.getPathArrays(
-				this.getPathMaps(svgElement, this.graph.getModel()), this.maxDepth, this.maxVisited)
+				this.getPathMaps(svgElement, this.graph.getModel()), this.maxDepth, this.maxVisited, this.pathLimit)
 		)
 	);
 	this.setStatus(this.getStatStatus(this.statPathMaps));
@@ -1176,10 +1179,10 @@ PathsExplorer.prototype.createNode = function (id, label, style, order, path = n
 /**
  * Get path arrays lazy
  */
-PathsExplorer.prototype.getPathArrays = function (pathMaps, maxDepth, maxVisited) {
+PathsExplorer.prototype.getPathArrays = function (pathMaps, maxDepth, maxVisited, limit) {
 	if (this.pathArrays === null) {
 		const timing = performance.now();
-		this.pathArrays = this.walkPathMaps(pathMaps, maxDepth, maxVisited);
+		this.pathArrays = this.walkPathMaps(pathMaps, maxDepth, maxVisited, limit);
 		console.log(this.pathArrays);
 		console.log('walk ' + (performance.now() - timing) + 'ms');
 	}
@@ -1189,7 +1192,7 @@ PathsExplorer.prototype.getPathArrays = function (pathMaps, maxDepth, maxVisited
 /**
  * Create path arrays
  */
-PathsExplorer.prototype.walkPathMaps = function (pathMaps, maxDepth = Infinity, maxVisited = Infinity) {
+PathsExplorer.prototype.walkPathMaps = function (pathMaps, maxDepth, maxVisited, limit) {
 	if (pathMaps === null) {
 		return null;
 	}
@@ -1199,10 +1202,15 @@ PathsExplorer.prototype.walkPathMaps = function (pathMaps, maxDepth = Infinity, 
 	const pathArrays = [];
 	const maxDepthArrays = [];
 	const maxVisitedArrays = [];
+	var limited = 0;
 
 	function walkNode(node, visited, depth, pathArray) {
+		if (pathArrays.length > limit) {
+			limited++;
+			return;
+		}
+
 		if (node.end) {
-			// TODO: repeted paths and limit
 			pathArrays.push([...pathArray]);
 			return;
 		}
@@ -1249,7 +1257,7 @@ PathsExplorer.prototype.walkPathMaps = function (pathMaps, maxDepth = Infinity, 
 		}
 	}
 
-	return { 'paths': pathArrays, 'maxDepth': maxDepthArrays, 'maxVisited': maxVisitedArrays };
+	return { 'paths': pathArrays, 'maxDepth': maxDepthArrays, 'maxVisited': maxVisitedArrays, 'limited': limited };
 };
 
 /**
