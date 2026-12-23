@@ -41,11 +41,23 @@ SimpleExplorer.prototype.addToolbarButton = function (toolbar) {
  * `mxCodec`
  */
 SimpleExplorer.prototype.openDialog = function () {
-	if (this.editorUi != null && this.editorUi.actions != null) {
-		const windowNames = ['textOutlineWindow', 'layersWindow', 'tagsWindow', 'outlineWindow'];
+	if (this.editorUi != null) {
+		const windows = [];
 
-		for (let i = 0; i < windowNames.length; i++) {
-			const windowAction = this.editorUi.actions[windowNames[i]];
+		if (this.editorUi.actions != null) {
+			windows.push(
+				this.editorUi.actions.textOutlineWindow,
+				this.editorUi.actions.layersWindow,
+				this.editorUi.actions.outlineWindow
+			);
+		}
+
+		if (this.editorUi.menus != null) {
+			windows.push(this.editorUi.menus.tagsWindow);
+		}
+
+		for (let i = 0; i < windows.length; i++) {
+			const windowAction = windows[i];
 
 			if (windowAction != null && windowAction.window != null && windowAction.window.isVisible()) {
 				this.hiddenWindows.push(windowAction.window);
