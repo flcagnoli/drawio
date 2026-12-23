@@ -548,8 +548,8 @@ SimpleExplorer.prototype.createLogWindow = function () {
 
 	const w = 280;
 	const h = 360;
-	const x = Math.max(0, window.innerWidth - w - 20);
-	const y = 200;
+	const x = Math.max(0, window.innerWidth - w - 64);
+	const y = Math.max(0, window.innerHeight - h - 14);
 
 	const logWindow = new mxWindow('Log', div, x, y, w, h, true, true);
 	logWindow.div.style.position = 'fixed';
@@ -566,8 +566,17 @@ SimpleExplorer.prototype.createLogWindow = function () {
 		}
 	}
 
-	logWindow.setVisible(true);
 	this.logWindow = logWindow;
+	logWindow.setVisible(true);
+	logWindow.setMinimized(true);
+
+	const minX = Math.max(0, window.innerWidth - logWindow.div.offsetWidth - 64);
+	const minY = Math.max(0, window.innerHeight - logWindow.div.offsetHeight - 14);
+	logWindow.setLocation(minX, minY);
+
+	logWindow.addListener(mxEvent.NORMALIZE, mxUtils.bind(this, function () {
+		this.handleResize();
+	}));
 };
 
 /**
@@ -578,7 +587,7 @@ SimpleExplorer.prototype.handleResize = function () {
 		return;
 	}
 	const div = this.logWindow.div;
-	const maxX = Math.max(0, window.innerWidth - div.offsetWidth - 14);
+	const maxX = Math.max(0, window.innerWidth - div.offsetWidth - 64);
 	const maxY = Math.max(0, window.innerHeight - div.offsetHeight - 14);
 	const x = Math.max(0, Math.min(this.logWindow.getX(), maxX));
 	const y = Math.max(0, Math.min(this.logWindow.getY(), maxY));
