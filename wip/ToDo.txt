@@ -1,0 +1,88 @@
+- ToDo
+    / Initial improvements
+        / Status message
+        / Shortest and longest with equal lenghts routes
+        / Animate stats icon and tooltip
+        / 2 flowcharts test
+        / Kept max visited paths
+        / Kept max visits and max dept paths
+        / Max deep and visits stat maps
+        / Arrays consolidation
+        / Use speed on path arrays
+        / Input
+        / Checkbox
+        / Max depth and visited parameters
+        / Pan force path linking
+        / Lazy loading improvement
+    / Routes improvements
+        x Dashed routes
+        / Remove repeted edges from routes
+        / Count route edges
+        / Ajust position of count route edges
+    / Play improvements
+        / Play number
+        / Play paths sort
+        / Play Arrays consolidation 
+        / Play pause animations
+        / Pause button change on play not null
+        / Stop play button
+        x Walk one at time
+        x Collect un-connected nodes (dead)
+        x Repeted paths
+        / Walk performace
+        / Play limit
+        / Sample play on limit
+    / Zoom support and log window
+        / Simplified dialog viewer for AI
+        / AI zoom support on simplified dialog
+        / AI log window on simplified dialog
+        / AI review and improvements
+        / Integration on Paths Explorer
+    / Leyend
+        / # visited node and edges
+        / 🗘 cycle (loops)
+        / ✕ max depth reached
+        / ⊗ max visited reached
+        / s̄ sample evently
+        / ≥ limit reached
+        / ■ shortest route
+        / ■ longest route
+    > Light walk
+        / Missing edges and nodes
+        / Path arrays consolidation
+        > Light walk
+            / Graph fase, for start and end
+            > No cycle fases
+            - Cycle fases
+            - Path limit fases
+        - Addapt log window to light walk fases 
+        - No cycle fases improvements
+        - Cycle fases improvements
+    - UI improvements
+        - Font size in circle text and edge counts, eval foreign object
+        - Stroke size relative to edge, in shortest and longest routes
+        - Shortest and longest character icon
+        - Legend colors
+        - Adaptative legend, show only neccesary
+        - Play status #paths
+        - Route status consistence with legend
+        - Cycle rename to loop eval
+        - Stat detail on node click
+        - Graph walk report on Paths Explorer contanier
+    - Test cases eval
+    - Download SVG
+        - Download button
+        - Generete the SVG for download
+        - Add stats and routes on generated SVG
+        - Verify animations on generated SVG
+        - Report on download
+    - Drawio integration
+        / Play icon on Toolbar.js
+        / Move Editor.pathsImage to PathsExplorer.js
+        / Reduce integration
+        - Eval plugin instead of extension 
+        - Paths Explorer menu
+        - Paths Explorer on simple and minimal themes
+    - Semantic eval
+        - Node duration and max visits eval
+        - OR and XOR eval
