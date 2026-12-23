@@ -9,7 +9,7 @@ function SimpleExplorer(srouceGraph, editorUi) {
 	this.container = null;
 	this.graphContainer = null;
 	this.logWindow = null;
-	this.wasTextOutlineVisible = false;
+	this.hiddenWindows = [];
 
 	this.close = SimpleExplorer.prototype.close.bind(this);
 	this.handleKeys = SimpleExplorer.prototype.handleKeys.bind(this);
@@ -41,13 +41,17 @@ SimpleExplorer.prototype.addToolbarButton = function (toolbar) {
  * `mxCodec`
  */
 SimpleExplorer.prototype.openDialog = function () {
-	const textOutlineWindow = (this.editorUi != null && this.editorUi.actions != null) ?
-		this.editorUi.actions.textOutlineWindow : null;
+	if (this.editorUi != null && this.editorUi.actions != null) {
+		const windowNames = ['textOutlineWindow', 'layersWindow', 'tagsWindow', 'outlineWindow'];
 
-	if (textOutlineWindow != null && textOutlineWindow.window != null &&
-		textOutlineWindow.window.isVisible()) {
-		this.wasTextOutlineVisible = true;
-		textOutlineWindow.window.setVisible(false);
+		for (let i = 0; i < windowNames.length; i++) {
+			const windowAction = this.editorUi.actions[windowNames[i]];
+
+			if (windowAction != null && windowAction.window != null && windowAction.window.isVisible()) {
+				this.hiddenWindows.push(windowAction.window);
+				windowAction.window.setVisible(false);
+			}
+		}
 	}
 
 	this.container = this.createContainer(this.sourceGraph);
@@ -368,9 +372,9 @@ SimpleExplorer.prototype.createLogWindow = function () {
 		const graph = this.graph;
 		const model = graph.getModel();
 
-		const addText = function (parent, cls, text) {
+		const addText = function (parent, className, text) {
 			const span = document.createElement('span');
-			span.className = cls;
+			span.className = className;
 			mxUtils.write(span, text);
 			parent.appendChild(span);
 		};
@@ -452,12 +456,12 @@ SimpleExplorer.prototype.createLogWindow = function () {
 					li.appendChild(group);
 					li.setAttribute('aria-expanded', 'true');
 
-					mxEvent.addListener(li.firstChild.firstChild, 'click', function (evt) {
+					mxEvent.addListener(li.firstChild.firstChild, 'click', function (event) {
 						const expanded = li.getAttribute('aria-expanded') === 'true';
 						li.setAttribute('aria-expanded', expanded ? 'false' : 'true');
 						group.style.display = expanded ? 'none' : '';
 						chevron.style.transform = expanded ? 'rotate(-90deg)' : '';
-						mxEvent.consume(evt);
+						mxEvent.consume(event);
 					});
 				}
 			}
@@ -473,23 +477,23 @@ SimpleExplorer.prototype.createLogWindow = function () {
 	const x = Math.max(0, window.innerWidth - w - 20);
 	const y = 200;
 
-	const win = new mxWindow('Log', div, x, y, w, h, true, true);
-	win.div.style.position = 'fixed';
-	win.minimumSize = new mxRectangle(0, 0, 180, 120);
-	win.destroyOnClose = false;
-	win.setMaximizable(false);
-	win.setResizable(true);
-	win.setClosable(true);
+	const logWindow = new mxWindow('Log', div, x, y, w, h, true, true);
+	logWindow.div.style.position = 'fixed';
+	logWindow.minimumSize = new mxRectangle(0, 0, 180, 120);
+	logWindow.destroyOnClose = false;
+	logWindow.setMaximizable(false);
+	logWindow.setResizable(true);
+	logWindow.setClosable(true);
 
 	if (this.container != null) {
 		const zIndex = parseInt(this.container.style.zIndex);
 		if (!isNaN(zIndex)) {
-			win.div.style.zIndex = zIndex + 1;
+			logWindow.div.style.zIndex = zIndex + 1;
 		}
 	}
 
-	win.setVisible(true);
-	this.logWindow = win;
+	logWindow.setVisible(true);
+	this.logWindow = logWindow;
 };
 
 /**
@@ -536,17 +540,12 @@ SimpleExplorer.prototype.close = function () {
 		this.container.remove();
 	}
 
-	// Restore the original Text Outline window if it was visible
-	if (this.wasTextOutlineVisible) {
-		const textOutlineWindow = (this.editorUi != null && this.editorUi.actions != null) ?
-			this.editorUi.actions.textOutlineWindow : null;
-
-		if (textOutlineWindow != null && textOutlineWindow.window != null) {
-			textOutlineWindow.window.setVisible(true);
-		}
-
-		this.wasTextOutlineVisible = false;
+	// Restore any original floating windows that were visible
+	for (let i = 0; i < this.hiddenWindows.length; i++) {
+		this.hiddenWindows[i].setVisible(true);
 	}
+
+	this.hiddenWindows = [];
 };
 
 /**
