@@ -11,6 +11,7 @@ function SimpleExplorer(srouceGraph) {
 
 	this.close = SimpleExplorer.prototype.close.bind(this);
 	this.handleKeys = SimpleExplorer.prototype.handleKeys.bind(this);
+	this.handleResize = SimpleExplorer.prototype.handleResize.bind(this);
 	this.openDialog = SimpleExplorer.prototype.openDialog.bind(this);
 };
 
@@ -49,6 +50,7 @@ SimpleExplorer.prototype.openDialog = function () {
 	this.container.appendChild(tools);
 
 	window.addEventListener('keydown', this.handleKeys, true);
+	window.addEventListener('resize', this.handleResize);
 
 	this.graph = this.createGraph(this.graphContainer, this.sourceGraph);
 	this.createLogWindow();
@@ -320,10 +322,11 @@ SimpleExplorer.prototype.createLogWindow = function () {
 
 	const w = 280;
 	const h = 360;
-	const x = Math.max(0, document.body.offsetWidth - w - 40);
-	const y = 120;
+	const x = Math.max(0, window.innerWidth - w - 20);
+	const y = 200;
 
 	const win = new mxWindow('Log', div, x, y, w, h, true, true);
+	win.div.style.position = 'fixed';
 	win.minimumSize = new mxRectangle(0, 0, 180, 120);
 	win.destroyOnClose = false;
 	win.setMaximizable(false);
@@ -342,6 +345,21 @@ SimpleExplorer.prototype.createLogWindow = function () {
 };
 
 /**
+ * Keeps the Log window within the visible viewport on resize / browser zoom.
+ */
+SimpleExplorer.prototype.handleResize = function () {
+	if (this.logWindow == null || !this.logWindow.isVisible()) {
+		return;
+	}
+	const div = this.logWindow.div;
+	const maxX = Math.max(0, window.innerWidth - div.offsetWidth - 14);
+	const maxY = Math.max(0, window.innerHeight - div.offsetHeight - 14);
+	const x = Math.max(0, Math.min(this.logWindow.getX(), maxX));
+	const y = Math.max(0, Math.min(this.logWindow.getY(), maxY));
+	this.logWindow.setLocation(x, y);
+};
+
+/**
  * Close the dialog. Needs binding because it use `this.graph.destroy`
  * and `this.container.parentNode.removeChild(this.container);`
  */
@@ -349,6 +367,7 @@ SimpleExplorer.prototype.close = function () {
 
 	// Removes event listeners
 	window.removeEventListener('keydown', this.handleKeys, true);
+	window.removeEventListener('resize', this.handleResize);
 
 	// Destroy the log window
 	if (this.logWindow !== null) {
