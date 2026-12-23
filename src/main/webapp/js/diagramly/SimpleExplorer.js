@@ -77,6 +77,9 @@ SimpleExplorer.prototype.openDialog = function () {
 	const tools = this.createTools();
 	this.container.appendChild(tools);
 
+	const legend = this.createLegend();
+	this.container.appendChild(legend);
+
 	window.addEventListener('keydown', this.handleKeys, true);
 	window.addEventListener('resize', this.handleResize);
 	this.graphContainer.addEventListener('wheel', this.handleWheel, { passive: false });
@@ -177,6 +180,65 @@ SimpleExplorer.prototype.createTools = function () {
 		})));
 
 	return tools;
+};
+
+/**
+ * Creates the legend bottom left
+ */
+SimpleExplorer.prototype.createLegend = function () {
+	const legend = document.createElement('div');
+	legend.style.position = 'absolute';
+	legend.style.left = '14px';
+	legend.style.bottom = '14px';
+	legend.style.display = 'flex';
+	legend.style.flexDirection = 'column';
+	legend.style.gap = '4px';
+	legend.style.padding = '10px 12px';
+	legend.style.borderRadius = '10px';
+	legend.style.fontSize = '12px';
+	legend.style.lineHeight = '1.3';
+	legend.style.color = 'inherit';
+	legend.style.backgroundColor = 'rgba(127, 127, 127, 0.12)';
+	legend.style.border = '1px solid rgba(127, 127, 127, 0.3)';
+	legend.style.backdropFilter = 'blur(6px)';
+	legend.style.pointerEvents = 'none';
+	legend.style.zIndex = 1;
+
+	const items = [
+		{ symbol: '#', label: 'visited node and edges' },
+		{ symbol: '\uD83D\uDDD8', label: 'cycle (loops)' },
+		{ symbol: '\u2715', label: 'max depth reached' },
+		{ symbol: '\u2297', label: 'max visited reached' },
+		{ symbol: 's\u0304', label: 'sample evently' },
+		{ symbol: '\u2265', label: 'limit reached' },
+		{ symbol: '\u25A0', label: 'shortest route', color: '#2e7d32' },
+		{ symbol: '\u25A0', label: 'longest route', color: '#d93025' }
+	];
+
+	for (let i = 0; i < items.length; i++) {
+		const row = document.createElement('div');
+		row.style.display = 'flex';
+		row.style.alignItems = 'center';
+		row.style.gap = '8px';
+
+		const symbol = document.createElement('span');
+		symbol.style.display = 'inline-block';
+		symbol.style.width = '14px';
+		symbol.style.textAlign = 'center';
+		if (items[i].color != null) {
+			symbol.style.color = items[i].color;
+		}
+		mxUtils.write(symbol, items[i].symbol);
+
+		const label = document.createElement('span');
+		mxUtils.write(label, items[i].label);
+
+		row.appendChild(symbol);
+		row.appendChild(label);
+		legend.appendChild(row);
+	}
+
+	return legend;
 };
 
 /**
