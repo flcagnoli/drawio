@@ -568,7 +568,7 @@ SimpleExplorer.prototype.createLogWindow = function () {
 
 	this.logWindow = logWindow;
 	logWindow.setVisible(true);
-	logWindow.setMinimized(true);
+	logWindow.toggleMinimized();
 
 	const minX = Math.max(0, window.innerWidth - logWindow.div.offsetWidth - 64);
 	const minY = Math.max(0, window.innerHeight - logWindow.div.offsetHeight - 14);
