@@ -377,7 +377,7 @@ var DEV_MANIFEST = [
   "js/rough/rough.min.js",
   "js/sanitizer/purify.min.js",
   "js/spin/spin.min.js",
-  "js/diagramly/PathsExplorer.js"
+  "js/diagramly/SimpleExplorer.js"
 ];
 
 // ignoreURLParametersMatching:[/.*/] - strip every query parameter on lookup.

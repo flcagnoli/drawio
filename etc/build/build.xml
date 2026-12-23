@@ -157,10 +157,10 @@ OUTPUT FILES (in src/main/webapp/js/):
 				<file name="TidyStyle.js" />
 				<file name="TidyWindow.js" />
 			</sources>
-			
-			<!-- Paths Explorer extension -->
+
+			<!-- Simple Explorer extension -->
 			<sources dir="${war.dir}/js/diagramly">
-				<file name="PathsExplorer.js" />
+				<file name="SimpleExplorer.js" />
 			</sources>
 		</jscomp>
 
