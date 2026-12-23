@@ -1,5 +1,5 @@
 /**
- * Full-screen simple explorer showing a read-only copy of the current diagram.
+ * Full-screen dialog showing a read-only copy of the current diagram.
  */
 function SimpleExplorer(srouceGraph) {
 	this.sourceGraph = srouceGraph;
@@ -7,6 +7,7 @@ function SimpleExplorer(srouceGraph) {
 
 	this.container = null;
 	this.graphContainer = null;
+	this.logWindow = null;
 
 	this.close = SimpleExplorer.prototype.close.bind(this);
 	this.handleKeys = SimpleExplorer.prototype.handleKeys.bind(this);
@@ -44,10 +45,13 @@ SimpleExplorer.prototype.openDialog = function () {
 	const actions = this.createActions(this.close);
 	this.container.appendChild(actions);
 
+	const tools = this.createTools();
+	this.container.appendChild(tools);
+
 	window.addEventListener('keydown', this.handleKeys, true);
 
 	this.graph = this.createGraph(this.graphContainer, this.sourceGraph);
-
+	this.createLogWindow();
 };
 
 /**
@@ -116,6 +120,35 @@ SimpleExplorer.prototype.createActions = function (close) {
 };
 
 /**
+ * Creates the zoom and reset tools bottom right
+ */
+SimpleExplorer.prototype.createTools = function () {
+	const tools = document.createElement('div');
+	tools.style.position = 'absolute';
+	tools.style.right = '14px';
+	tools.style.bottom = '14px';
+	tools.style.display = 'flex';
+	tools.style.flexDirection = 'column';
+	tools.style.gap = '6px';
+	tools.style.zIndex = 1;
+
+	tools.appendChild(this.createButton('peZoomIn', '+', mxResources.get('zoomIn'),
+		mxUtils.bind(this, function () {
+			this.zoomBy(1.2);
+		})));
+	tools.appendChild(this.createButton('peZoomOut', '\u2212', mxResources.get('zoomOut'),
+		mxUtils.bind(this, function () {
+			this.zoomBy(1 / 1.2);
+		})));
+	tools.appendChild(this.createButton('peReset', '\u2302', mxResources.get('reset'),
+		mxUtils.bind(this, function () {
+			this.resetView();
+		})));
+
+	return tools;
+};
+
+/**
  * Creates and render a clone of the source graph in the container
  */
 SimpleExplorer.prototype.createGraph = function (graphContainer, sourceGraph) {
@@ -172,18 +205,46 @@ SimpleExplorer.prototype.createGraph = function (graphContainer, sourceGraph) {
 	graph.view.validate();
 
 	// Fit and center
-	const bounds = graph.getGraphBounds();
-	if (bounds.width > 0 && bounds.height > 0) {
-		graph.maxFitScale = 1;
-		graph.fit(40);
-		graph.maxFitScale = null;
-		graph.center(true, true);
-	}
-	else {
-		graph.view.scaleAndTranslate(1, 0, 0);
-	}
+	this.graph = graph;
+	this.resetView();
 
 	return graph;
+};
+
+/**
+ * Zooms by the given factor around the center of the container.
+ */
+SimpleExplorer.prototype.zoomBy = function (factor) {
+	if (this.graph == null || this.container == null) {
+		return;
+	}
+	const view = this.graph.view;
+	const s = view.scale;
+	const s1 = Math.min(8, Math.max(0.05, s * factor));
+	const w = this.container.clientWidth / 2;
+	const h = this.container.clientHeight / 2;
+	const px = w / s - view.translate.x;
+	const py = h / s - view.translate.y;
+	view.scaleAndTranslate(s1, w / s1 - px, h / s1 - py);
+};
+
+/**
+ * Fits and centers the graph in the container.
+ */
+SimpleExplorer.prototype.resetView = function () {
+	if (this.graph == null) {
+		return;
+	}
+	const bounds = this.graph.getGraphBounds();
+	if (bounds.width > 0 && bounds.height > 0) {
+		this.graph.maxFitScale = 1;
+		this.graph.fit(40);
+		this.graph.maxFitScale = null;
+		this.graph.center(true, true);
+	}
+	else {
+		this.graph.view.scaleAndTranslate(1, 0, 0);
+	}
 };
 
 /**
@@ -197,6 +258,12 @@ SimpleExplorer.prototype.createGraph = function (graphContainer, sourceGraph) {
  */
 SimpleExplorer.prototype.handleKeys = function (event) {
 	const active = document.activeElement;
+
+	if ((mxEvent.isControlDown(event) || mxEvent.isMetaDown(event)) &&
+		(event.keyCode == 48 || event.keyCode == 96)) {
+		mxEvent.consume(event);
+		return true;
+	}
 
 	if (!mxEvent.isControlDown(event) && !mxEvent.isMetaDown(event)) {
 		if (event.keyCode == 27 /* Escape */) {
@@ -237,6 +304,44 @@ SimpleExplorer.prototype.handleKeys = function (event) {
 };
 
 /**
+ * Creates the floating Log window, similar to TextOutlineWindow.
+ */
+SimpleExplorer.prototype.createLogWindow = function () {
+	if (this.logWindow != null) {
+		this.logWindow.setVisible(!this.logWindow.isVisible());
+		return;
+	}
+
+	const div = document.createElement('div');
+	div.style.padding = '8px';
+	div.style.overflow = 'auto';
+	div.style.height = '100%';
+	div.style.boxSizing = 'border-box';
+
+	const w = 280;
+	const h = 360;
+	const x = Math.max(0, document.body.offsetWidth - w - 40);
+	const y = 120;
+
+	const win = new mxWindow('Log', div, x, y, w, h, true, true);
+	win.minimumSize = new mxRectangle(0, 0, 180, 120);
+	win.destroyOnClose = false;
+	win.setMaximizable(false);
+	win.setResizable(true);
+	win.setClosable(true);
+
+	if (this.container != null) {
+		const zIndex = parseInt(this.container.style.zIndex);
+		if (!isNaN(zIndex)) {
+			win.div.style.zIndex = zIndex + 1;
+		}
+	}
+
+	win.setVisible(true);
+	this.logWindow = win;
+};
+
+/**
  * Close the dialog. Needs binding because it use `this.graph.destroy`
  * and `this.container.parentNode.removeChild(this.container);`
  */
@@ -244,6 +349,12 @@ SimpleExplorer.prototype.close = function () {
 
 	// Removes event listeners
 	window.removeEventListener('keydown', this.handleKeys, true);
+
+	// Destroy the log window
+	if (this.logWindow !== null) {
+		this.logWindow.destroy();
+		this.logWindow = null;
+	}
 
 	// Destroy the cloned graph
 	if (this.graph !== null) {
