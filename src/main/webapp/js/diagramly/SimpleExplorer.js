@@ -1,17 +1,20 @@
 /**
  * Full-screen dialog showing a read-only copy of the current diagram.
  */
-function SimpleExplorer(srouceGraph) {
+function SimpleExplorer(srouceGraph, editorUi) {
 	this.sourceGraph = srouceGraph;
+	this.editorUi = editorUi || null;
 	this.graph = null;
 
 	this.container = null;
 	this.graphContainer = null;
 	this.logWindow = null;
+	this.wasTextOutlineVisible = false;
 
 	this.close = SimpleExplorer.prototype.close.bind(this);
 	this.handleKeys = SimpleExplorer.prototype.handleKeys.bind(this);
 	this.handleResize = SimpleExplorer.prototype.handleResize.bind(this);
+	this.handleWheel = SimpleExplorer.prototype.handleWheel.bind(this);
 	this.openDialog = SimpleExplorer.prototype.openDialog.bind(this);
 };
 
@@ -26,7 +29,7 @@ function SimpleExplorer(srouceGraph) {
 SimpleExplorer.prototype.addToolbarButton = function (toolbar) {
 	const toolbarImage = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGhlaWdodD0iMjRweCIgdmlld0JveD0iMCAtOTYwIDk2MCA5NjAiIHdpZHRoPSIyNHB4IiBmaWxsPSIjMDAwMDAwIj48cGF0aCBkPSJNMjQwLTc2MEw3NjAtNDgwTDI0MC0yMDBaIiAvPjwvc3ZnPg==';
 	var pathsButton = toolbar.editorUi.addButton(toolbarImage, mxResources.get('paths'), mxUtils.bind(toolbar, function () {
-		new SimpleExplorer(toolbar.editorUi.editor.graph).openDialog();
+		new SimpleExplorer(toolbar.editorUi.editor.graph, toolbar.editorUi).openDialog();
 	}), toolbar.container);
 	pathsButton.setAttribute('data-min-width', toolbar.minWidth - 120);
 };
@@ -38,6 +41,15 @@ SimpleExplorer.prototype.addToolbarButton = function (toolbar) {
  * `mxCodec`
  */
 SimpleExplorer.prototype.openDialog = function () {
+	const textOutlineWindow = (this.editorUi != null && this.editorUi.actions != null) ?
+		this.editorUi.actions.textOutlineWindow : null;
+
+	if (textOutlineWindow != null && textOutlineWindow.window != null &&
+		textOutlineWindow.window.isVisible()) {
+		this.wasTextOutlineVisible = true;
+		textOutlineWindow.window.setVisible(false);
+	}
+
 	this.container = this.createContainer(this.sourceGraph);
 
 	this.graphContainer = this.createGraphContainer();
@@ -51,6 +63,7 @@ SimpleExplorer.prototype.openDialog = function () {
 
 	window.addEventListener('keydown', this.handleKeys, true);
 	window.addEventListener('resize', this.handleResize);
+	this.graphContainer.addEventListener('wheel', this.handleWheel, { passive: false });
 
 	this.graph = this.createGraph(this.graphContainer, this.sourceGraph);
 	this.createLogWindow();
@@ -214,20 +227,43 @@ SimpleExplorer.prototype.createGraph = function (graphContainer, sourceGraph) {
 };
 
 /**
- * Zooms by the given factor around the center of the container.
+ * Zooms by the given factor around the given point (or center of the container).
  */
-SimpleExplorer.prototype.zoomBy = function (factor) {
+SimpleExplorer.prototype.zoomBy = function (factor, cx, cy) {
 	if (this.graph == null || this.container == null) {
 		return;
 	}
 	const view = this.graph.view;
 	const s = view.scale;
 	const s1 = Math.min(8, Math.max(0.05, s * factor));
-	const w = this.container.clientWidth / 2;
-	const h = this.container.clientHeight / 2;
+	const w = (cx != null) ? cx : this.container.clientWidth / 2;
+	const h = (cy != null) ? cy : this.container.clientHeight / 2;
 	const px = w / s - view.translate.x;
 	const py = h / s - view.translate.y;
 	view.scaleAndTranslate(s1, w / s1 - px, h / s1 - py);
+};
+
+/**
+ * Handles mouse wheel events to zoom around the cursor, matching the main editor.
+ */
+SimpleExplorer.prototype.handleWheel = function (event) {
+	if (this.graph == null || this.graphContainer == null || event.deltaY === 0) {
+		return;
+	}
+
+	let factor = this.graph.zoomFactor || 1.2;
+
+	if (event.ctrlKey && Math.abs(event.deltaY) < 40 &&
+		Math.round(event.deltaY) != event.deltaY) {
+		factor = 1 + (Math.abs(event.deltaY) / 20) * (factor - 1);
+	}
+
+	const rect = this.graphContainer.getBoundingClientRect();
+	const cx = event.clientX - rect.left;
+	const cy = event.clientY - rect.top;
+
+	this.zoomBy((event.deltaY < 0) ? factor : 1 / factor, cx, cy);
+	mxEvent.consume(event);
 };
 
 /**
@@ -480,6 +516,9 @@ SimpleExplorer.prototype.close = function () {
 	// Removes event listeners
 	window.removeEventListener('keydown', this.handleKeys, true);
 	window.removeEventListener('resize', this.handleResize);
+	if (this.graphContainer !== null) {
+		this.graphContainer.removeEventListener('wheel', this.handleWheel);
+	}
 
 	// Destroy the log window
 	if (this.logWindow !== null) {
@@ -495,6 +534,18 @@ SimpleExplorer.prototype.close = function () {
 	// Remove the container
 	if (this.container !== null) {
 		this.container.remove();
+	}
+
+	// Restore the original Text Outline window if it was visible
+	if (this.wasTextOutlineVisible) {
+		const textOutlineWindow = (this.editorUi != null && this.editorUi.actions != null) ?
+			this.editorUi.actions.textOutlineWindow : null;
+
+		if (textOutlineWindow != null && textOutlineWindow.window != null) {
+			textOutlineWindow.window.setVisible(true);
+		}
+
+		this.wasTextOutlineVisible = false;
 	}
 };
 
