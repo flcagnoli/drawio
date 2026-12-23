@@ -474,7 +474,7 @@ PathsExplorer.prototype.openDialog = function () {
 
 	const parameters = this.createParameters(this.statsChange, this.routesChange, this.maxDepthChange, this.maxVisitedChange);
 	this.container.appendChild(parameters);
-	
+
 	const tools = this.createTools();
 	this.container.appendChild(tools);
 
@@ -1197,7 +1197,7 @@ PathsExplorer.prototype.close = function () {
 	if (this.container !== null) {
 		this.container.remove();
 	}
-	
+
 	// Restore any original floating windows that were visible
 	for (let i = 0; i < this.hiddenWindows.length; i++) {
 		this.hiddenWindows[i].setVisible(true);
@@ -1440,6 +1440,9 @@ PathsExplorer.prototype.fastStripHtml = function (html) {
 PathsExplorer.prototype.getPathMaps = function (svgElement, mxGraphModel) {
 	if (this.pathMaps === null) {
 		this.pathMaps = this.createPathMaps(mxGraphModel);
+
+		this.lightWalkPathMaps(this.pathMaps, this.pathLimit);
+
 		this.linkPathsMaps(svgElement, this.pathMaps);
 		console.log(this.pathMaps);
 	}
@@ -1584,6 +1587,99 @@ PathsExplorer.prototype.getPathArrays = function (pathMaps, maxDepth, maxVisited
 	return this.pathArrays;
 };
 
+
+/**
+ * Light walk path maps to get optimal depth and visited
+ */
+PathsExplorer.prototype.lightWalkPathMaps = function (pathMaps, pathLimit) {
+
+	// console.log('lightWalPathMaps: grpah fase 0 start');
+	var startNodes = 0;
+	var endNodes = 0;
+	for (const [id, node] of pathMaps.nodeMap) {
+		if (node.start) {
+			startNodes++;
+		}
+		if (node.end) {
+			endNodes++;
+		}
+	}
+	if (startNodes === 0) {
+		console.error('Graph fase 0: no start node');
+		return false;
+	} else if (startNodes > 1) {
+		console.warn('Grpah fase 0: with ' + startNodes + ' start nodes');
+	}
+	if (endNodes === 0) {
+		console.error('Grpah fase 0: no end node');
+		return false;
+	} else if (endNodes > 1) {
+		console.warn('Grpah fase 0: with ' + endNodes + ' end nodes');
+	}
+
+	// Start point
+	var reachEnd = false;
+	var limitDepth = pathMaps.nodeMap.size + 2;
+	var depth = 2;
+	var visited = 1;
+
+	// console.log('lightWalPathMaps: no cycle fase 1 start');
+	for (var index = depth; index < limitDepth; index++) {
+		const pathArrays = this.walkPathMaps(pathMaps, index, visited, pathLimit);
+
+		if (pathArrays.paths.length > 0) {
+			reachEnd = true;
+			depth = index;
+
+			this.createCountMaps(pathMaps, pathArrays);
+			if (pathArrays.missings.nodeSet.size === 0) {
+				missingNodes = false;
+				// console.log(pathArrays);
+				console.log('No cycle fase 1: reach end with depth ' + depth + ' with no missing nodes');
+				return true;
+			} else {
+				// console.warn(pathArrays);
+				console.warn('No cycle fase 1: reach end with depth ' + depth + ' with missing nodes');
+			}
+			break;
+		} else {
+			console.warn('No cycle fase 1: dont reach end with depth ' + depth);
+			// console.warn(pathArrays);
+		}
+	}
+
+	if (reachEnd) {
+		// console.log('lightWalPathMaps: no cycle fase 2 start');
+
+		depth++;
+		for (var index = depth; index < limitDepth; index++) {
+			const pathArrays = this.walkPathMaps(pathMaps, index, visited, pathLimit);
+
+			if (pathArrays.paths.length > 0) {
+
+				this.createCountMaps(pathMaps, pathArrays);
+				if (pathArrays.missings.nodeSet.size === 0) {
+					depth = index;
+					// console.log(pathArrays);
+					console.log('No cycle fase 2: reach end with depth ' + depth + ' with no missing nodes');
+					return true;
+				} else {
+					// console.warn(pathArrays);
+					console.warn('No cycle fase 2: reach end with depth ' + depth + ' with missing nodes');
+				}
+			} else {
+				// console.warn(pathArrays);
+				console.warn('No cycle fase 2: dont reach end with depth ' + depth);
+			}
+		}
+		return true;
+	}
+
+	console.warn('lightWalPathMaps: dont reach end with depth ' + depth + ', cycle fase 3, start');
+
+	return false;
+}
+
 /**
  * Create path arrays
  */
@@ -1596,7 +1692,7 @@ PathsExplorer.prototype.walkPathMaps = function (pathMaps, maxDepth, maxVisited,
 	const maxDepthArrays = [];
 	const maxVisitedArrays = [];
 	var limited = 0;
-	
+
 	for (const [key, node] of pathMaps.nodeMap) {
 		if (node.start) {
 			walkNode(node, new Map(), 1, [{ 'node': node, 'edge': null, 'visit': 1 }]);
@@ -2213,6 +2309,7 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, pathArrays) 
 		const node = this.pathMaps.nodeMap.get(edge.source);
 		if (node === undefined || node.path === null) {
 			console.warn(edge.source + ' node undefined or with no path');
+			continue;
 		}
 
 		const nodePoint = (node !== undefined || node.path === null) ? this.getStartPoint(node.path) : null;
