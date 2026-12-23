@@ -315,10 +315,122 @@ SimpleExplorer.prototype.createLogWindow = function () {
 	}
 
 	const div = document.createElement('div');
-	div.style.padding = '8px';
-	div.style.overflow = 'auto';
-	div.style.height = '100%';
-	div.style.boxSizing = 'border-box';
+	div.className = 'geTextOutline';
+
+	const tree = document.createElement('ul');
+	tree.setAttribute('role', 'tree');
+	tree.setAttribute('aria-label', 'Log');
+	tree.setAttribute('tabindex', '-1');
+	div.appendChild(tree);
+
+	const empty = document.createElement('div');
+	empty.className = 'geTextOutlineEmpty';
+	mxUtils.write(empty, mxResources.get('noShapes'));
+	div.appendChild(empty);
+
+	if (this.graph != null) {
+		const graph = this.graph;
+		const model = graph.getModel();
+
+		const addText = function (parent, cls, text) {
+			const span = document.createElement('span');
+			span.className = cls;
+			mxUtils.write(span, text);
+			parent.appendChild(span);
+		};
+
+		const getRow = function (cell, source) {
+			if (model.isLayer(cell)) {
+				return { name: graph.getLayerName(cell), kind: mxResources.get('layer') };
+			}
+			const label = graph.getPlainLabel(cell, graph.maxDescriptionLabelLength);
+			if (model.isEdge(cell) && source) {
+				return {
+					name: graph.getCellName(graph.getTerminalForDescription(cell, false)),
+					kind: label,
+					arrow: true
+				};
+			}
+			if (model.isEdge(cell)) {
+				return {
+					name: (label.length > 0) ? label : graph.getCellTypeName(cell),
+					kind: mxResources.get('connectorFromTo', [
+						graph.getCellName(graph.getTerminalForDescription(cell, true)),
+						graph.getCellName(graph.getTerminalForDescription(cell, false))
+					])
+				};
+			}
+			const type = graph.getCellTypeName(cell);
+			return (label.length > 0) ? { name: label, kind: type } : { name: type, kind: '' };
+		};
+
+		const createItem = function (cell, text, level, source) {
+			const li = document.createElement('li');
+			li.setAttribute('role', 'treeitem');
+			li.setAttribute('tabindex', '-1');
+			li.setAttribute('aria-label', text);
+			li.cell = cell;
+
+			if (model.isLayer(cell)) {
+				li.className = 'geTextOutlineLayer';
+			}
+
+			const row = document.createElement('div');
+			row.className = 'geTextOutlineItem';
+			row.style.paddingLeft = (2 + level * 18) + 'px';
+			row.setAttribute('aria-hidden', 'true');
+			row.setAttribute('title', text);
+
+			const toggle = document.createElement('span');
+			toggle.className = 'geTextOutlineToggle';
+			row.appendChild(toggle);
+
+			const parts = getRow(cell, source);
+			if (parts.arrow) {
+				addText(row, 'geTextOutlineArrow', '\u2192');
+			}
+			addText(row, 'geTextOutlineName', parts.name);
+			if (parts.kind.length > 0) {
+				addText(row, 'geTextOutlineKind', parts.kind);
+			}
+
+			li.appendChild(row);
+			return li;
+		};
+
+		const addItems = function (nodes, ul, level) {
+			for (let i = 0; i < nodes.length; i++) {
+				const li = createItem(nodes[i].cell,
+					graph.getTextOutlineDescription(nodes[i].cell), level, nodes[i].source);
+				ul.appendChild(li);
+
+				if (nodes[i].children.length > 0) {
+					const group = document.createElement('ul');
+					group.setAttribute('role', 'group');
+					addItems(nodes[i].children, group, level + 1);
+
+					const chevron = document.createElement('img');
+					chevron.className = 'geAdaptiveAsset';
+					chevron.setAttribute('src', Editor.expandMoreImage);
+					li.firstChild.firstChild.appendChild(chevron);
+					li.appendChild(group);
+					li.setAttribute('aria-expanded', 'true');
+
+					mxEvent.addListener(li.firstChild.firstChild, 'click', function (evt) {
+						const expanded = li.getAttribute('aria-expanded') === 'true';
+						li.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+						group.style.display = expanded ? 'none' : '';
+						chevron.style.transform = expanded ? 'rotate(-90deg)' : '';
+						mxEvent.consume(evt);
+					});
+				}
+			}
+		};
+
+		const outline = graph.getTextOutline(1000);
+		addItems(outline.nodes, tree, 0);
+		empty.style.display = (outline.nodes.length === 0) ? 'block' : 'none';
+	}
 
 	const w = 280;
 	const h = 360;
