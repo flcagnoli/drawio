@@ -833,21 +833,19 @@ PathsExplorer.prototype.createLegend = function () {
 	legend.style.fontSize = '12px';
 	legend.style.lineHeight = '1.3';
 	legend.style.color = 'inherit';
-	// legend.style.backgroundColor = 'rgba(127, 127, 127, 0.12)';
-	// legend.style.border = '1px solid rgba(127, 127, 127, 0.3)';
 	legend.style.backdropFilter = 'blur(6px)';
 	legend.style.pointerEvents = 'none';
 	legend.style.zIndex = 1;
 
 	const items = [
-		{ symbol: this.statVisitLabel, label: 'visited node and edges' },
-		{ symbol: this.statCycleLabel, label: 'cycle (loops)' },
-		{ symbol: this.statMaxDepthsLabel, label: 'max depth reached' },
-		{ symbol: this.statMaxVisitedLabel, label: 'max visited reached' },
-		{ symbol: this.pathSampleLabel, label: 'sample evently' },
-		{ symbol: this.pathLimitLabel, label: 'limit reached' },
-		{ symbol: '\u25A0', label: 'shortest route', color: this.routeColorShortest },
-		{ symbol: '\u25A0', label: 'longest route', color: this.routeColorLongest }
+		{ 'symbol': this.statVisitLabel, 'label': 'visited node and edges', 'color': this.statLabelColorVisit },
+		{ 'symbol': this.statCycleLabel, 'label': 'cycle (loops)', 'color': this.statLabelColorCycle },
+		{ 'symbol': this.statMaxDepthsLabel, 'label': 'max depth reached', 'color': this.statLabelColorMaxDepth },
+		{ 'symbol': this.statMaxVisitedLabel, 'label': 'max visited reached', 'color': this.statLabelColorMaxVisited },
+		{ 'symbol': this.pathSampleLabel, 'label': 'sample evently', 'color': this.statLabelColorVisit },
+		{ 'symbol': this.pathLimitLabel, 'label': 'limit reached', 'color': this.statLabelColorVisit },
+		{ 'symbol': '<span style="display: inline-block; width: 0.80em; height: 0.80em; background-color: ' + this.routeColorShortest + ';" ></span>', 'label': 'shortest route', 'color': this.routeColorShortest },
+		{ 'symbol': '<span style="display: inline-block; width: 0.80em; height: 0.80em; background-color: ' + this.routeColorLongest + ';" ></span>', 'label': 'longest route', 'color': this.routeColorLongest }
 	];
 
 	for (let i = 0; i < items.length; i++) {
@@ -858,15 +856,15 @@ PathsExplorer.prototype.createLegend = function () {
 
 		const symbol = document.createElement('span');
 		symbol.style.display = 'inline-block';
-		symbol.style.width = '14px';
+		symbol.style.width = '12px';
 		symbol.style.textAlign = 'center';
 		if (items[i].color != null) {
 			symbol.style.color = items[i].color;
 		}
-		mxUtils.write(symbol, items[i].symbol);
+		symbol.innerHTML = items[i].symbol;
 
 		const label = document.createElement('span');
-		mxUtils.write(label, items[i].label);
+		label.innerHTML = items[i].label;
 
 		row.appendChild(symbol);
 		row.appendChild(label);
