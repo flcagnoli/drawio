@@ -54,7 +54,7 @@
             / Graph fase, for start and end
             > No cycle fases
             - Cycle fases
-            - Path limit fases
+            - Limit fases
         - Addapt log window to light walk fases 
         - No cycle fases improvements
         - Cycle fases improvements

@@ -14,7 +14,7 @@ function PathsExplorer(srouceGraph, editorUi) {
 	this.maxDepth = 21;
 	this.maxVisited = 2;
 	this.duration = 1;
-	this.speed = 0.6;
+	this.speed = 0.1;
 
 	this.pathMaps = null;
 	this.pathArrays = null;
@@ -1728,11 +1728,11 @@ PathsExplorer.prototype.walkPathMaps = function (pathMaps, maxDepth, maxVisited,
 					maxVisitedArrays.push({ 'node': target, 'visit': visit, 'path': [...pathArray] });
 					continue;
 				}
-				visited.set(target.id, visit++);
+				visit++;
 			} else {
 				visit = 1;
-				visited.set(target.id, 1);
 			}
+			visited.set(target.id, visit);
 
 			pathArray.push({ 'node': target, 'edge': edge, 'visit': visit });
 
