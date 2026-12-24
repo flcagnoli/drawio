@@ -80,9 +80,23 @@ PathsExplorer.prototype.walkButtonLabel = '<svg xmlns="http://www.w3.org/2000/sv
 PathsExplorer.prototype.playButtonLabel = '\u25b6';
 PathsExplorer.prototype.pauseButtonLabel = '\u23f8';
 PathsExplorer.prototype.stopButtonLabel = '\u23f9';
-PathsExplorer.prototype.routeSampleLabel = '\u2265';
+PathsExplorer.prototype.closeButtonLabel = '\u2715';
+
+PathsExplorer.prototype.edgeNumberLabel = '#';
+PathsExplorer.prototype.nodeNumberLabel = '#';
+
+PathsExplorer.prototype.zoomInLabel = '+';
+PathsExplorer.prototype.zoomOutLabel = '\u2212';
+PathsExplorer.prototype.zoomResetLabel = '\u2302';
+
+PathsExplorer.prototype.pathVisitLabel = '#';
 PathsExplorer.prototype.pathSampleLabel = 's\u0304'
 PathsExplorer.prototype.pathLimitLabel = '\u2265';
+
+PathsExplorer.prototype.statVisitLabel = '#';
+PathsExplorer.prototype.statCycleLabel = '\ud83d\uddd8';
+PathsExplorer.prototype.statMaxDepthsLabel = '\u2715';
+PathsExplorer.prototype.statMaxVisitedLabel = '\u2297';
 
 /**
  * Detect graph pan and zoom
@@ -236,10 +250,14 @@ PathsExplorer.prototype.getPlayMaxDuration = function (pathArrays, duration, spe
  */
 PathsExplorer.prototype.getPlayStatus = function (label, playSample, pathLimit, total, duration) {
 	return label + ' ' +
-		(total > playSample ? '<span style="color: ' + this.playColorSample + ';">' + this.pathSampleLabel + playSample + '</span> of&nbsp;' : '') +
-		'<span style="font-weight: bold">' +
-		(total >= pathLimit ? this.pathLimitLabel : '') +
-		'#' + total + '</span>&nbsp;' +
+		(total > playSample ? 
+			'<span style="color: ' + this.playColorSample + ';">' + this.pathSampleLabel + playSample + '</span> of&nbsp;' 
+			: '') +
+		'<span style="color: ' + this.playColorSample + ';">' +
+		(total >= pathLimit ? 
+			this.pathLimitLabel 
+			: this.pathVisitLabel) +
+		total + '</span>&nbsp;' +
 		'paths (' + Math.round(duration) + 's)';
 }
 
@@ -589,13 +607,13 @@ PathsExplorer.prototype.createActions = function (play, stop, close) {
 	const status = this.createStatus(mxResources.get('status'));
 	actions.appendChild(status);
 
-	const playButton = this.createButton('pePlay', '\u25b6', mxResources.get('play'), play);
+	const playButton = this.createButton('pePlay', this.playButtonLabel, mxResources.get('play'), play);
 	actions.appendChild(playButton);
 
 	const stopButton = this.createButton('peStop', this.stopButtonLabel, mxResources.get('stop'), stop);
 	actions.appendChild(stopButton);
 
-	const closeButton = this.createButton('peClose', '\u2715', mxResources.get('close'), close);
+	const closeButton = this.createButton('peClose', this.closeButtonLabel, mxResources.get('close'), close);
 	actions.appendChild(closeButton);
 
 	return actions;
@@ -783,15 +801,15 @@ PathsExplorer.prototype.createTools = function () {
 	tools.style.gap = '6px';
 	tools.style.zIndex = 1;
 
-	tools.appendChild(this.createButton('peZoomIn', '+', mxResources.get('zoomIn'),
+	tools.appendChild(this.createButton('peZoomIn', this.zoomInLabel , mxResources.get('zoomIn'),
 		mxUtils.bind(this, function () {
 			this.zoomBy(1.2);
 		})));
-	tools.appendChild(this.createButton('peZoomOut', '\u2212', mxResources.get('zoomOut'),
+	tools.appendChild(this.createButton('peZoomOut', this.zoomOutLabel, mxResources.get('zoomOut'),
 		mxUtils.bind(this, function () {
 			this.zoomBy(1 / 1.2);
 		})));
-	tools.appendChild(this.createButton('peReset', '\u2302', mxResources.get('reset'),
+	tools.appendChild(this.createButton('peReset', this.zoomResetLabel, mxResources.get('reset'),
 		mxUtils.bind(this, function () {
 			this.resetView();
 		})));
@@ -822,14 +840,14 @@ PathsExplorer.prototype.createLegend = function () {
 	legend.style.zIndex = 1;
 
 	const items = [
-		{ symbol: '#', label: 'visited node and edges' },
-		{ symbol: '\uD83D\uDDD8', label: 'cycle (loops)' },
-		{ symbol: '\u2715', label: 'max depth reached' },
-		{ symbol: '\u2297', label: 'max visited reached' },
-		{ symbol: 's\u0304', label: 'sample evently' },
-		{ symbol: '\u2265', label: 'limit reached' },
-		{ symbol: '\u25A0', label: 'shortest route', color: '#2e7d32' },
-		{ symbol: '\u25A0', label: 'longest route', color: '#d93025' }
+		{ symbol: this.statVisitLabel, label: 'visited node and edges' },
+		{ symbol: this.statCycleLabel, label: 'cycle (loops)' },
+		{ symbol: this.statMaxDepthsLabel, label: 'max depth reached' },
+		{ symbol: this.statMaxVisitedLabel, label: 'max visited reached' },
+		{ symbol: this.pathSampleLabel, label: 'sample evently' },
+		{ symbol: this.pathLimitLabel, label: 'limit reached' },
+		{ symbol: '\u25A0', label: 'shortest route', color: this.routeColorShortest },
+		{ symbol: '\u25A0', label: 'longest route', color: this.routeColorLongest }
 	];
 
 	for (let i = 0; i < items.length; i++) {
@@ -1555,7 +1573,7 @@ PathsExplorer.prototype.createPathMaps = function (graph) {
 				var node = nodeMap.get(mxCell.getId());
 				if (!node) {
 					const labelValue = this.getLabelValue(mxCell.getValue());
-					const label = labelValue ? labelValue : '#' + String(nodeIndex);
+					const label = labelValue ? labelValue : this.nodeNumberLabel + String(nodeIndex);
 					node = this.createNode(mxCell.getId(), label, mxCell.getStyle(), nodeIndex);
 					nodeMap.set(node.id, node);
 					nodeIndex++;
@@ -1573,7 +1591,7 @@ PathsExplorer.prototype.createPathMaps = function (graph) {
 				var node = nodeMap.get(mxCell.getId());
 				if (!node) {
 					const labelValue = this.getLabelValue(mxCell.getValue());
-					const label = labelValue ? labelValue : '#' + String(nodeIndex);
+					const label = labelValue ? labelValue : this.nodeNumberLabel + String(nodeIndex);
 					node = this.createNode(mxCell.getId(), label, mxCell.getStyle(), nodeIndex);
 					nodeMap.set(node.id, node);
 					nodeIndex++;
@@ -2014,7 +2032,7 @@ PathsExplorer.prototype.removePlayPathArrays = function (svgElement) {
 	this.play = null;
 	this.playAt = null;
 	this.playRemaining = null;
-	document.getElementById('pePlayLabel').innerHTML = '\u25b6';
+	document.getElementById('pePlayLabel').innerHTML = this.playButtonLabel;
 
 }
 
@@ -2262,41 +2280,48 @@ PathsExplorer.prototype.removeRoutePathArrays = function (svgElement) {
  * Get route path status
 */
 PathsExplorer.prototype.getRouteStatus = function (pathArrays, routeSample) {
-	const routeStatus = 'Routes:&nbsp;' +
+
+	const routeStatusShortest = 
 		(pathArrays.routes.shortests.length > 0 ?
 			'<span style="display: inline-block; width: 0.80em; height: 0.80em; background-color: ' + this.routeColorShortest + ';" ></span>' +
-			'<span style="color: ' + this.routeColorShortest + ';" >' +
+			'<span style="margin-left: 1px; color: ' + this.routeColorShortest + ';" >' +
 			(pathArrays.routes.shortests.length > 1 ?
-				(pathArrays.routes.shortests.length >= routeSample ? this.routeSampleLabel : '') +
+				(pathArrays.routes.shortests.length >= routeSample ? this.pathLimitLabel : '') +
 				pathArrays.routes.shortests.length +
-				'</span>&nbsp;shortests&nbsp;'
-				: '1</span>&nbsp;shortest&nbsp;')
-			: '') +
+				'</span>&nbsp;shortests'
+				: '1</span>&nbsp;shortest')
+			: '');
+
+	const routeStatusLongest = 
 		(pathArrays.routes.longests.length > 0 ?
 			'<span style="display: inline-block; width: 0.80em; height: 0.80em; background-color: ' + this.routeColorLongest + ';" ></span>' +
-			'<span style="color: ' + this.routeColorLongest + ';" >' +
+			'<span style="margin-left: 1px; color: ' + this.routeColorLongest + ';" >' +
 			(pathArrays.routes.longests.length > 1 ?
-				(pathArrays.routes.longests.length >= routeSample ? this.routeSampleLabel : '') +
+				(pathArrays.routes.longests.length >= routeSample ? this.pathLimitLabel : '') +
 				pathArrays.routes.longests.length +
-				'</span>&nbsp;longests&nbsp;'
-				: '1</span>&nbsp;longest&nbsp;')
-			: '') +
+				'</span>&nbsp;longests'
+				: '1</span>&nbsp;longest')
+			: '');
+
+	const routeStatusEdge =
 		(pathArrays.routes.counts.size > 0 ?
 			'<span style="color: ' + this.statLabelColorVisit + ';">#' +
 			(pathArrays.routes.counts.size > 1 ?
 				pathArrays.routes.counts.size +
-				'</span>&nbsp;edges&nbsp;'
-				: '1</span>&nbsp;edge&nbsp;')
-			: '') +
+				'</span>&nbsp;edges'
+				: '1</span>&nbsp;edge')
+			: '');
+	
+	const routeStatusMissing =
 		(pathArrays.routes.missings.size > 0 ?
 			'<span style="color: ' + this.routeColorMissingEdge + ';">#' +
 			(pathArrays.routes.missings.size > 1 ?
 				pathArrays.routes.missings.size +
-				'</span>&nbsp;missing&nbsp;' 
-				: '1</span>&nbsp;missing&nbsp;')
+				'</span>&nbsp;missing' 
+				: '1</span>&nbsp;missing')
 			: '');
 
-	return routeStatus;
+	return 'Routes:&nbsp;' + routeStatusShortest + '&nbsp;' + routeStatusLongest + '&nbsp;' + routeStatusEdge + '&nbsp;' + routeStatusMissing;
 }
 
 /**
@@ -2397,7 +2422,7 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, pathArrays) 
 		}
 		edgeTextElement.setAttribute('font-size', '8px');
 		edgeTextElement.setAttribute('fill', this.statLabelColorVisit); //  'light-dark(#000000, var(--ge-light-color, #ffffff))'
-		edgeTextElement.textContent = '#' + String(count);
+		edgeTextElement.textContent = this.statVisitLabel + String(count);
 		edgeGeometryElement.appendChild(edgeTextElement);
 
 		index++;
@@ -2760,10 +2785,10 @@ PathsExplorer.prototype.createStatPathMaps = function (pathArrays) {
  * Create visit and cycle stat labels maps
 */
 PathsExplorer.prototype.createStatLabelMaps = function (maps) {
-	const vistsStatLabelMaps = this.createStatLabelMap(maps.visits, '#', 'visits');
-	const cycleStatLabelMaps = this.createStatLabelMap(maps.cycles, '\ud83d\uddd8', 'cycles', false, true);
-	const maxDepthsStatLabelMaps = this.createStatMaxLabelMap(maps.maxDepths, '\u2715', 'depths');
-	const maxVisitedStatLabelMaps = this.createStatMaxLabelMap(maps.maxVisited, '\u2297', 'visited');
+	const vistsStatLabelMaps = this.createStatLabelMap(maps.visits, this.statVisitLabel, 'visits');
+	const cycleStatLabelMaps = this.createStatLabelMap(maps.cycles, this.statCycleLabel, 'cycles', false, true);
+	const maxDepthsStatLabelMaps = this.createStatMaxLabelMap(maps.maxDepths, this.statMaxDepthsLabel, 'depths');
+	const maxVisitedStatLabelMaps = this.createStatMaxLabelMap(maps.maxVisited, this.statMaxVisitedLabel, 'visited');
 
 	return {
 		'visits': vistsStatLabelMaps,
@@ -2828,17 +2853,29 @@ PathsExplorer.prototype.getStatStatus = function (pathArrays) {
 	const statLabelMaxDepthsCounts = pathArrays.stats.maps.maxDepths.totalMap.size;
 	const statLabelMaxVisitedCounts = pathArrays.stats.maps.maxVisited.totalMap.size;
 
-	const statStatus = 'Stats:&nbsp;' +
+	const statStatusVisits =
 		(statLabelVisitsCounts > 0 ?
-			'<span style="color: ' + this.statLabelColorVisit + ';">#visits(' + statLabelVisitsCounts + ')</span>&nbsp;' : '') +
-		(statLabelCyclesCounts > 0 ?
-			'<span style="color: ' + this.statLabelColorCycle + ';">\ud83d\uddd8cycles(' + statLabelCyclesCounts + ')</span>&nbsp;' : '') +
-		(statLabelMaxDepthsCounts > 0 ?
-			'<span style="color: ' + this.statLabelColorMaxDepth + ';">\u2715depths(' + statLabelMaxDepthsCounts + ')</span>&nbsp;' : '') +
-		(statLabelMaxVisitedCounts > 0 ?
-			'<span style="color: ' + this.statLabelColorMaxVisited + ';">\u2297visited(' + statLabelMaxVisitedCounts + ')</span>' : '');
+			'<span style="color: ' + this.statLabelColorVisit + ';">#' + statLabelVisitsCounts + '</span>&nbsp;visits'
+		 	: '');
 
-	return statStatus;
+	const statStatusCycles =
+		(statLabelCyclesCounts > 0 ?
+			'<span style="color: ' + this.statLabelColorCycle + ';">' + this.statCycleLabel + statLabelCyclesCounts + '</span>&nbsp;cycles' 
+			: '');
+
+	const statStatusMaxDepths =
+		(statLabelMaxDepthsCounts > 0 ?
+			'<span style="color: ' + this.statLabelColorMaxDepth + ';">' + this.statMaxDepthsLabel + statLabelMaxDepthsCounts + '</span>&nbsp;depths' 
+			: '');
+
+	const statStatusMaxVisited =
+		(statLabelMaxVisitedCounts > 0 ?
+			'<span style="color: ' + this.statLabelColorMaxVisited + ';">' + this.statMaxVisitedLabel + statLabelMaxVisitedCounts + '</span>&nbsp;visited' 
+			: '');
+
+
+	return 'Stats:&nbsp;' + statStatusVisits + '&nbsp;' + statStatusCycles + '&nbsp;' + statStatusMaxDepths + '&nbsp;' + statStatusMaxVisited;
+
 }
 
 /**
