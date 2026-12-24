@@ -59,8 +59,9 @@
         - No cycle fases improvements
         - Cycle fases improvements
     - UI improvements
+        / Duration and speed parameters width sufix
+        > Stroke size relative to edge, in shortest and longest routes
         - Font size in circle text and edge counts, eval foreign object
-        - Stroke size relative to edge, in shortest and longest routes
         - Shortest and longest character icon
         - Legend colors
         - Adaptative legend, show only neccesary
