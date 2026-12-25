@@ -857,59 +857,58 @@ PathsExplorer.prototype.createTools = function () {
  * Creates the legend bottom left
  */
 PathsExplorer.prototype.createLegends = function () {
-	const legends = document.createElement('div');
-	legends.style.position = 'absolute';
-	legends.style.left = '4px';
-	legends.style.bottom = '4px';
-	legends.style.display = 'flex';
-	legends.style.flexDirection = 'column';
-	legends.style.gap = '4px';
-	legends.style.padding = '5px 6px';
-	legends.style.borderRadius = '10px';
-	legends.style.fontSize = '12px';
-	legends.style.lineHeight = '1.3';
-	legends.style.color = 'inherit';
-	legends.style.backdropFilter = 'blur(6px)';
-	legends.style.pointerEvents = 'none';
-	legends.style.zIndex = 1;
+	const legendsElement = document.createElement('div');
+	legendsElement.id = 'peLegends';
+	legendsElement.style.position = 'absolute';
+	legendsElement.style.left = '4px';
+	legendsElement.style.bottom = '4px';
+	legendsElement.style.display = 'flex';
+	legendsElement.style.flexDirection = 'column';
+	legendsElement.style.gap = '4px';
+	legendsElement.style.padding = '5px 6px';
+	legendsElement.style.borderRadius = '10px';
+	legendsElement.style.fontSize = '12px';
+	legendsElement.style.lineHeight = '1.3';
+	legendsElement.style.color = 'inherit';
+	legendsElement.style.backdropFilter = 'blur(6px)';
+	legendsElement.style.pointerEvents = 'none';
+	legendsElement.style.zIndex = 1;
 
-	// TODO: add counts with symbols
-	const items = [
-		{ 'symbol': this.statVisitLabel, 'label': 'visited node and edges', 'color': this.statLabelColorVisit },
-		{ 'symbol': this.statCycleLabel, 'label': 'cycle (loops)', 'color': this.statLabelColorCycle },
-		{ 'symbol': this.statMaxDepthsLabel, 'label': 'max depth reached', 'color': this.statLabelColorMaxDepth },
-		{ 'symbol': this.statMaxVisitedLabel, 'label': 'max visited reached', 'color': this.statLabelColorMaxVisited },
-		{ 'symbol': this.pathSampleLabel, 'label': 'sample evently', 'color': this.statLabelColorVisit },
-		{ 'symbol': this.pathLimitLabel, 'label': 'limit reached', 'color': this.statLabelColorVisit },
-		{ 'symbol': '<span style="display: inline-block; width: 0.80em; height: 0.80em; background-color: ' + this.routeColorShortest + ';" ></span>', 'label': 'shortest route', 'color': this.routeColorShortest },
-		{ 'symbol': '<span style="display: inline-block; width: 0.80em; height: 0.80em; background-color: ' + this.routeColorLongest + ';" ></span>', 'label': 'longest route', 'color': this.routeColorLongest }
-	];
+	return legendsElement;
+};
 
-	for (let i = 0; i < items.length; i++) {
-		const row = document.createElement('div');
-		row.style.display = 'flex';
-		row.style.alignItems = 'center';
-		row.style.gap = '8px';
-
-		const symbol = document.createElement('span');
-		symbol.style.display = 'inline-block';
-		symbol.style.width = '12px';
-		symbol.style.textAlign = 'center';
-		if (items[i].color != null) {
-			symbol.style.color = items[i].color;
-		}
-		symbol.innerHTML = items[i].symbol;
-
-		const label = document.createElement('span');
-		label.innerHTML = items[i].label;
-
-		row.appendChild(symbol);
-		row.appendChild(label);
-		legends.appendChild(row);
+/**
+ * Update legends
+ */
+PathsExplorer.prototype.updateLegends = function (legends) {
+	const legendsElement = document.getElementById('peLegends');
+	if (!legendsElement) {
+		return;
 	}
 
-	return legends;
+	legendsElement.replaceChildren();
+	for (var index = 0; index < legends.length; index++) {
+		const rowElement = document.createElement('div');
+		rowElement.style.display = 'flex';
+		rowElement.style.alignItems = 'center';
+		rowElement.style.gap = '8px';
+
+		const legendElement = document.createElement('span');
+		legendElement.style.display = 'inline-block';
+		legendElement.style.width = '8em';
+		legendElement.style.textAlign = 'center';
+		legendElement.innerHTML = legends[index];
+
+		const labelElement = document.createElement('span');
+		labelElement.innerHTML = 'label';
+
+		rowElement.appendChild(legendElement);
+		rowElement.appendChild(labelElement);
+		legendsElement.appendChild(rowElement);
+	}
+
 };
+
 
 /**
  * Creates and render a clone of the source graph in the container
@@ -1556,28 +1555,9 @@ PathsExplorer.prototype.getPathMaps = function (svgElement, graph) {
 	if (this.pathMaps === null) {
 		this.pathMaps = this.createPathMaps(graph);
 		this.linkPathsMaps(svgElement, this.pathMaps);
-		console.log(this.pathMaps);
+		console.debug(this.pathMaps);
 	}
 	return this.pathMaps;
-};
-
-
-/**
- * Update legend
- */
-PathsExplorer.prototype.updateLegend = function (pathArrays, pathLimit) {
-
-	const playStatus = label + ' ' +
-		(total > playSample ?
-			'<span style="color: ' + this.playColorSample + ';">' + this.pathSampleLabel + playSample + '</span> of&nbsp;'
-			: '') +
-		'<span style="color: ' + this.playColorSample + ';">' +
-		(total >= pathLimit ?
-			this.pathLimitLabel
-			: this.pathVisitLabel) +
-		total + '</span>&nbsp;' +
-		'paths (' + Math.round(duration) + 's)';
-
 };
 
 /**
@@ -1712,9 +1692,14 @@ PathsExplorer.prototype.getPathArrays = function (pathMaps, maxDepth, maxVisited
 		this.createRoutePathArrays(this.pathMaps, this.pathArrays, routeSample);
 		this.createPlayPathArrays(this.pathArrays, playSample, duration, speed);
 
-		// TODO: adaptative legend
+		const playLegends = this.getPlayLegends(this.pathArrays, playSample, pathLimit);
+		const statLegends = this.getStatLegends(this.pathArrays);
+		const routeLegneds = this.getRouteLegends(this.pathArrays, routeSample);
+		const legends = [...playLegends, ...statLegends, ...routeLegneds];
+		console.debug(legends);
+		this.updateLegends(legends);
 
-		console.log(this.pathArrays);
+		console.debug(this.pathArrays);
 		console.warn('walk ' + Math.round(performance.now() - timing) + 'ms');
 	}
 	return this.pathArrays;
@@ -1767,8 +1752,8 @@ PathsExplorer.prototype.lightWalkPathMaps = function (pathMaps, pathLimit) {
 			this.createCountMaps(pathMaps, pathArrays);
 			if (pathArrays.missings.nodeSet.size === 0) {
 				missingNodes = false;
-				// console.log(pathArrays);
-				console.log('No cycle fase 1: reach end with depth ' + depth + ' with no missing nodes, light walk ' + Math.round(performance.now() - timing) + 'ms');
+				// console.debug(pathArrays);
+				console.debug('No cycle fase 1: reach end with depth ' + depth + ' with no missing nodes, light walk ' + Math.round(performance.now() - timing) + 'ms');
 				return true;
 			} else {
 				// console.warn(pathArrays);
@@ -1792,8 +1777,8 @@ PathsExplorer.prototype.lightWalkPathMaps = function (pathMaps, pathLimit) {
 				this.createCountMaps(pathMaps, pathArrays);
 				if (pathArrays.missings.nodeSet.size === 0) {
 					depth = index;
-					// console.log(pathArrays);
-					console.log('No cycle fase 2: reach end with depth ' + depth + ' with no missing nodes, light walk ' + Math.round(performance.now() - timing) + 'ms');
+					// console.debug(pathArrays);
+					console.debug('No cycle fase 2: reach end with depth ' + depth + ' with no missing nodes, light walk ' + Math.round(performance.now() - timing) + 'ms');
 					return true;
 				} else {
 					// console.warn(pathArrays);
@@ -2353,7 +2338,7 @@ PathsExplorer.prototype.removeRoutePathArrays = function (svgElement) {
 */
 PathsExplorer.prototype.getRouteStatus = function (label, pathArrays, routeSample) {
 	const routeLegends = this.getRouteLegends(pathArrays, routeSample);
-	return label + ':&nbsp;' + routeLegends.join('&nbsp;');	
+	return label + ':&nbsp;' + routeLegends.join('&nbsp;');
 }
 
 /**
@@ -2362,6 +2347,26 @@ PathsExplorer.prototype.getRouteStatus = function (label, pathArrays, routeSampl
 PathsExplorer.prototype.getRouteLegends = function (pathArrays, routeSample) {
 
 	const routeLegends = [];
+	
+	// Edges
+	if (pathArrays.routes.counts.size > 0) {
+		routeLegends.push(
+			'<span style="color: ' + this.statLabelColorVisit + ';">#' +
+			(pathArrays.routes.counts.size > 1 ?
+				pathArrays.routes.counts.size +
+				'</span>&nbsp;edges'
+				: '1</span>&nbsp;edge'));
+	}
+
+	// Missing
+	if (pathArrays.routes.missings.size > 0) {
+		routeLegends.push(
+			'<span style="color: ' + this.routeColorMissingEdge + ';">#' +
+			(pathArrays.routes.missings.size > 1 ?
+				pathArrays.routes.missings.size +
+				'</span>&nbsp;missing'
+				: '1</span>&nbsp;missing'));
+	}
 
 	// Shortest
 	if (pathArrays.routes.shortests.length > 0) {
@@ -2385,26 +2390,6 @@ PathsExplorer.prototype.getRouteLegends = function (pathArrays, routeSample) {
 				pathArrays.routes.longests.length +
 				'</span>&nbsp;longests'
 				: '1</span>&nbsp;longest'));
-	}
-
-	// Edges
-	if (pathArrays.routes.counts.size > 0) {
-		routeLegends.push(
-			'<span style="color: ' + this.statLabelColorVisit + ';">#' +
-			(pathArrays.routes.counts.size > 1 ?
-				pathArrays.routes.counts.size +
-				'</span>&nbsp;edges'
-				: '1</span>&nbsp;edge'));
-	}
-
-	// Missing
-	if (pathArrays.routes.missings.size > 0) {
-		routeLegends.push(
-			'<span style="color: ' + this.routeColorMissingEdge + ';">#' +
-			(pathArrays.routes.missings.size > 1 ?
-				pathArrays.routes.missings.size +
-				'</span>&nbsp;missing'
-				: '1</span>&nbsp;missing'));
 	}
 
 	return routeLegends;
