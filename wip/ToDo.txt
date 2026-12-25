@@ -55,13 +55,12 @@
         / Shortest and longest character icon
         / Legend colors
         / Play status #paths
-        > Adaptative legend, show only neccesary
-        - Stroke size relative to edge, in shortest and longest routes
+        / Route status consistence with legends
+        / Adaptative legend, show only neccesary
+        > Stroke size relative to edge, in shortest and longest routes
         - Font size in circle text and edge counts, eval foreign object
-        - Route status consistence with legend
         - Cycle rename to loop eval
         - Stat detail on node click
-        - Graph walk report on Paths Explorer contanier
     > Light walk
         > Light walk
             / Graph fase, for start and end
@@ -74,20 +73,24 @@
         - Cycle fases improvements
         - Limit fases inprovements
         - Worker eval
-    - Test cases eval
     - Download SVG
         - Download button
         - Generete the SVG for download
-        - Add stats and routes on generated SVG
+        - Add play, stats and routes on generated SVG
         - Verify animations on generated SVG
         - Report on download
     - Drawio integration
         / Play icon on Toolbar.js
         / Move Editor.pathsImage to PathsExplorer.js
         / Reduce integration
-        - Eval plugin instead of extension 
+        - Plugin eval 
         - Paths Explorer menu
         - Paths Explorer on simple and minimal themes
+    - Test cases eval
+        - Test cases whidout starts and ends
+        - Test cases with no cycle
+        - Test cases with cycle
+        - Test cases for limits
     - Semantic eval
-        - Node duration and max visits eval
-        - OR and XOR eval
+        - Node duration and max visits
+        - OR and XOR
