@@ -47,29 +47,34 @@
         / ≥ limit reached
         / ■ shortest route
         / ■ longest route
+    > UI improvements
+        / Duration and speed parameters width sufix
+        / Shortest and longest character icon
+        / Legend colors
+        / Play status #paths
+        > Adaptative legend, show only neccesary
+        - Stroke size relative to edge, in shortest and longest routes
+        - Font size in circle text and edge counts, eval foreign object
+        - Route status consistence with legend
+        - Cycle rename to loop eval
+        - Stat detail on node click
+        - Graph walk report on Paths Explorer contanier
     > Light walk
         / Missing edges and nodes
         / Path arrays consolidation
+        / Shuffle edges on walk
+        / Sample not pinned
         > Light walk
             / Graph fase, for start and end
             > No cycle fases
             - Cycle fases
             - Limit fases
+        - Stat use of count maps
         - Addapt log window to light walk fases 
         - No cycle fases improvements
         - Cycle fases improvements
-    - UI improvements
-        / Duration and speed parameters width sufix
-        > Stroke size relative to edge, in shortest and longest routes
-        - Font size in circle text and edge counts, eval foreign object
-        - Shortest and longest character icon
-        - Legend colors
-        - Adaptative legend, show only neccesary
-        - Play status #paths
-        - Route status consistence with legend
-        - Cycle rename to loop eval
-        - Stat detail on node click
-        - Graph walk report on Paths Explorer contanier
+        - Limit fases inprovements
+        - Worker eval
     - Test cases eval
     - Download SVG
         - Download button

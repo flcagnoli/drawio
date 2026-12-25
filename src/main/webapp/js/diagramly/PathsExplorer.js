@@ -161,7 +161,7 @@ PathsExplorer.prototype.playChange = function () {
 			this.playRemaining = this.playRemaining - Math.ceil(performance.now() - this.playAt);
 			document.getElementById('pePlayLabel').innerHTML = this.playButtonLabel;
 
-			this.setStatus(this.getPlayStatus('Paused', this.playSample, this.pathLimit, this.pathArrays.play.paths.length, Math.round(this.playRemaining / 1000)));
+			this.setStatus(this.getPlayStatus('Paused', this.playSample, this.pathLimit, this.pathArrays.paths.length, Math.round(this.playRemaining / 1000)));
 		} else {
 			svgElement.unpauseAnimations();
 
@@ -180,9 +180,9 @@ PathsExplorer.prototype.playChange = function () {
 			document.getElementById('pePlayLabel').innerHTML = this.pauseButtonLabel;
 
 			this.setStatus(
-				this.getPlayStatus('Playing', this.playSample, this.pathLimit, this.pathArrays.play.paths.length, Math.round(this.playRemaining / 1000)),
+				this.getPlayStatus('Playing', this.playSample, this.pathLimit, this.pathArrays.paths.length, Math.round(this.playRemaining / 1000)),
 				Math.round(this.playRemaining / 1000),
-				this.getPlayStatus('Play ended', this.playSample, this.pathLimit, this.pathArrays.play.paths.length, this.getPlayMaxDuration(this.pathArrays, this.duration, this.speed)));
+				this.getPlayStatus('Play ended', this.playSample, this.pathLimit, this.pathArrays.paths.length, this.getPlayMaxDuration(this.pathArrays, this.duration, this.speed)));
 		}
 		return;
 	}
@@ -219,9 +219,9 @@ PathsExplorer.prototype.playChange = function () {
 
 	if (this.pathArrays !== null) {
 		this.setStatus(
-			this.getPlayStatus('Playing', this.playSample, this.pathLimit, this.pathArrays.play.paths.length, this.getPlayMaxDuration(this.pathArrays, this.duration, this.speed)),
+			this.getPlayStatus('Playing', this.playSample, this.pathLimit, this.pathArrays.paths.length, this.getPlayMaxDuration(this.pathArrays, this.duration, this.speed)),
 			this.getPlayMaxDuration(this.pathArrays, this.duration, this.speed),
-			this.getPlayStatus('Play ended', this.playSample, this.pathLimit, this.pathArrays.play.paths.length, this.getPlayMaxDuration(this.pathArrays, this.duration, this.speed)));
+			this.getPlayStatus('Play ended', this.playSample, this.pathLimit, this.pathArrays.paths.length, this.getPlayMaxDuration(this.pathArrays, this.duration, this.speed)));
 
 		// Play timer start
 		this.play = setTimeout(() => {
@@ -250,12 +250,12 @@ PathsExplorer.prototype.getPlayMaxDuration = function (pathArrays, duration, spe
  */
 PathsExplorer.prototype.getPlayStatus = function (label, playSample, pathLimit, total, duration) {
 	return label + ' ' +
-		(total > playSample ? 
-			'<span style="color: ' + this.playColorSample + ';">' + this.pathSampleLabel + playSample + '</span> of&nbsp;' 
+		(total > playSample ?
+			'<span style="color: ' + this.playColorSample + ';">' + this.pathSampleLabel + playSample + '</span> of&nbsp;'
 			: '') +
 		'<span style="color: ' + this.playColorSample + ';">' +
-		(total >= pathLimit ? 
-			this.pathLimitLabel 
+		(total >= pathLimit ?
+			this.pathLimitLabel
 			: this.pathVisitLabel) +
 		total + '</span>&nbsp;' +
 		'paths (' + Math.round(duration) + 's)';
@@ -279,12 +279,12 @@ PathsExplorer.prototype.stopChange = function () {
 	document.getElementById('pePlayLabel').innerHTML = this.playButtonLabel;
 
 	if (this.pathArrays.play !== null) {
-		// Unpause animations if paused, end animations by setting current time to max duration plus set hidden 1s delay
+		// Unpause animations if paused, end animations by setting current time to max duration plus set hidden delay
 		if (svgElement.animationsPaused()) {
 			svgElement.unpauseAnimations();
 		}
 		svgElement.setCurrentTime(this.getPlayMaxDuration(this.pathArrays, this.duration, this.speed));
-		this.setStatus(this.getPlayStatus('Stop', this.playSample, this.pathLimit, this.pathArrays.play.paths.length, this.getPlayMaxDuration(this.pathArrays, this.duration, this.speed)));
+		this.setStatus(this.getPlayStatus('Stop', this.playSample, this.pathLimit, this.pathArrays.paths.length, this.getPlayMaxDuration(this.pathArrays, this.duration, this.speed)));
 	} else {
 		this.setStatus('Nothing to stop');
 	}
@@ -801,7 +801,7 @@ PathsExplorer.prototype.createTools = function () {
 	tools.style.gap = '6px';
 	tools.style.zIndex = 1;
 
-	tools.appendChild(this.createButton('peZoomIn', this.zoomInLabel , mxResources.get('zoomIn'),
+	tools.appendChild(this.createButton('peZoomIn', this.zoomInLabel, mxResources.get('zoomIn'),
 		mxUtils.bind(this, function () {
 			this.zoomBy(1.2);
 		})));
@@ -837,6 +837,7 @@ PathsExplorer.prototype.createLegend = function () {
 	legend.style.pointerEvents = 'none';
 	legend.style.zIndex = 1;
 
+	// TODO: add counts with symbols
 	const items = [
 		{ 'symbol': this.statVisitLabel, 'label': 'visited node and edges', 'color': this.statLabelColorVisit },
 		{ 'symbol': this.statCycleLabel, 'label': 'cycle (loops)', 'color': this.statLabelColorCycle },
@@ -1524,6 +1525,25 @@ PathsExplorer.prototype.getPathMaps = function (svgElement, graph) {
 	return this.pathMaps;
 };
 
+
+/**
+ * Update legend
+ */
+PathsExplorer.prototype.updateLegend = function (pathArrays, pathLimit) {
+
+	const playStatus = label + ' ' +
+		(total > playSample ?
+			'<span style="color: ' + this.playColorSample + ';">' + this.pathSampleLabel + playSample + '</span> of&nbsp;'
+			: '') +
+		'<span style="color: ' + this.playColorSample + ';">' +
+		(total >= pathLimit ?
+			this.pathLimitLabel
+			: this.pathVisitLabel) +
+		total + '</span>&nbsp;' +
+		'paths (' + Math.round(duration) + 's)';
+
+};
+
 /**
  * Create graph maps for node and edges form a graph model
  */
@@ -1654,7 +1674,9 @@ PathsExplorer.prototype.getPathArrays = function (pathMaps, maxDepth, maxVisited
 		this.createCountMaps(this.pathMaps, this.pathArrays);
 		this.createStatPathMaps(this.pathArrays);
 		this.createRoutePathArrays(this.pathMaps, this.pathArrays, routeSample);
-		this.createPlayPathArrays(this.pathArrays, duration, speed);
+		this.createPlayPathArrays(this.pathArrays, playSample, duration, speed);
+
+		// TODO: adaptative legend
 
 		console.log(this.pathArrays);
 		console.warn('walk ' + Math.round(performance.now() - timing) + 'ms');
@@ -1773,30 +1795,34 @@ PathsExplorer.prototype.walkPathMaps = function (pathMaps, maxDepth, maxVisited,
 	const maxVisitedArrays = [];
 	var limited = 0;
 
+	// Walk from start nodes unitl end nodes
 	for (const [key, node] of pathMaps.nodeMap) {
 		if (node.start) {
 			walkNode(node, new Map(), 1, [{ 'node': node, 'edge': null, 'visit': 1 }]);
 		}
 	}
 
+	/**
+	 * Walk node to load path arrays, with limit, max depth and max visited 
+	 */
 	function walkNode(node, visited, depth, pathArray) {
-		if (pathArrays.length > pathlimit) {
-			limited++;
-			return;
-		}
-
 		if (node.end) {
 			pathArrays.push([...pathArray]);
 			return;
 		}
 
-		if (depth >= maxDepth) {
-			maxDepthArrays.push({ 'node': node, 'depth': depth, 'path': [...pathArray] });
+		if (pathArrays.length >= pathlimit) {
+			limited++;
 			return;
 		}
 
-		// if (node.sources.lenght > 0) {
-		for (const edge of node.sources) {
+		if (depth >= maxDepth) {
+			maxDepthArrays.push({ 'node': node, 'depth': depth }); // 'path': [...pathArray]
+			return;
+		}
+
+		const shuffleSources = shuffle(node.sources);
+		for (const edge of shuffleSources) {
 			if (edge.target === null) {
 				continue;
 			}
@@ -1805,7 +1831,7 @@ PathsExplorer.prototype.walkPathMaps = function (pathMaps, maxDepth, maxVisited,
 			var visit = visited.get(target.id);
 			if (visit) {
 				if (visit >= maxVisited) {
-					maxVisitedArrays.push({ 'node': target, 'visit': visit, 'path': [...pathArray] });
+					maxVisitedArrays.push({ 'node': target, 'visit': visit }); // 'path': [...pathArray]
 					continue;
 				}
 				visit++;
@@ -1813,17 +1839,27 @@ PathsExplorer.prototype.walkPathMaps = function (pathMaps, maxDepth, maxVisited,
 				visit = 1;
 			}
 			visited.set(target.id, visit);
-
 			pathArray.push({ 'node': target, 'edge': edge, 'visit': visit });
 
 			walkNode(target, visited, depth + 1, pathArray);
 
 			pathArray.splice(-1);
-
 			visited.delete(target.id);
 		}
 
 		return;
+	};
+
+	/**
+	 * Fisher–Yates shuffle
+	 */
+	function shuffle(array) {
+		const copy = [...array];
+		for (var i = copy.length - 1; i > 0; i--) {
+			const j = Math.floor(Math.random() * (i + 1));
+			[copy[i], copy[j]] = [copy[j], copy[i]];
+		}
+		return copy;
 	};
 
 	return { 'paths': pathArrays, 'maxDepth': maxDepthArrays, 'maxVisited': maxVisitedArrays, 'limited': limited };
@@ -1903,12 +1939,15 @@ PathsExplorer.prototype.removePathArrays = function () {
 /**
  * Create play path arrays
  */
-PathsExplorer.prototype.createPlayPathArrays = function (pathArrays, duration, speed) {
+PathsExplorer.prototype.createPlayPathArrays = function (pathArrays, playSample, duration, speed) {
+
+	// Sample evenly
+	const samplePathsArrays = this.samplePathArrays(pathArrays.paths, playSample);
 
 	var maxDuration = 0;
 	const playPathArray = [];
-	for (var index = 0; index < pathArrays.paths.length; index++) {
-		const pathArray = pathArrays.paths[index];
+	for (var index = 0; index < samplePathsArrays.length; index++) {
+		const pathArray = samplePathsArrays[index];
 
 		var first = true;
 		const linearPathArray = [];
@@ -1948,6 +1987,8 @@ PathsExplorer.prototype.createPlayPathArrays = function (pathArrays, duration, s
 		const linearLength = linearPathArray.length;
 		playPathArray.push({ 'path': linearPath, 'length': linearLength, 'duration': linearDuration });
 	}
+
+	// Sort by length
 	const sortedPathArray = playPathArray.sort((a, b) => a.length - b.length);
 
 	pathArrays.play = {
@@ -2051,12 +2092,9 @@ PathsExplorer.prototype.animatePlayPathArrays = function (svgElement, pathArrays
 		return false;
 	}
 
-	// Sample evenly pinned
-	const samplePathArrays = this.samplePathArrays(pathArrays.play.paths, playSample);
-
 	const defsElement = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
-	for (var index = 0; index < samplePathArrays.length; index++) {
-		const path = samplePathArrays[index].path;
+	for (var index = 0; index < pathArrays.play.paths.length; index++) {
+		const path = pathArrays.play.paths[index].path;
 
 		const pathElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
 		pathElement.setAttribute('id', 'pePlay' + index + 'Path');
@@ -2066,8 +2104,8 @@ PathsExplorer.prototype.animatePlayPathArrays = function (svgElement, pathArrays
 	playGeometryElement.appendChild(defsElement);
 
 	const playGeometryElements = [];
-	for (var index = 0; index < samplePathArrays.length; index++) {
-		const motionDuration = samplePathArrays[index].duration;
+	for (var index = 0; index < pathArrays.play.paths.length; index++) {
+		const motionDuration = pathArrays.play.paths[index].duration;
 		// const duration = index < durations.length ? durations[index] : durations[durations.length];
 
 		const playGeometryElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
@@ -2122,18 +2160,17 @@ PathsExplorer.prototype.animatePlayPathArrays = function (svgElement, pathArrays
 };
 
 /**
- * Sample evenly, pinning first (shortest) and last (longest) 
+ * Sample evenly
  */
 PathsExplorer.prototype.samplePathArrays = function (pathArrays, sample) {
 	const n = pathArrays.length;
 	const k = Math.min(sample, n);
 	if (k <= 0) return [];
-	if (k === 1) return [pathArrays[0]];
 	if (k === n) return pathArrays.slice();
 
-	const step = (n - 1) / (k - 1);
-	return Array.from({ length: k }, (_, i) => pathArrays[Math.round(i * step)]);
-};
+	const step = n / k;
+	return Array.from({ length: k }, (_, i) => pathArrays[Math.floor(i * step)]);
+}
 
 /**
  * Create a edge counts, missing edges, shortest and longest route edge paths
@@ -2279,47 +2316,95 @@ PathsExplorer.prototype.removeRoutePathArrays = function (svgElement) {
 */
 PathsExplorer.prototype.getRouteStatus = function (pathArrays, routeSample) {
 
-	const routeStatusShortest = 
-		(pathArrays.routes.shortests.length > 0 ?
+	const routeStatus = [];
+
+	// Shortest
+	if (pathArrays.routes.shortests.length > 0) {
+		routeStatus.push(
 			'<span style="display: inline-block; width: 0.80em; height: 0.80em; background-color: ' + this.routeColorShortest + ';" ></span>' +
 			'<span style="margin-left: 1px; color: ' + this.routeColorShortest + ';" >' +
 			(pathArrays.routes.shortests.length > 1 ?
 				(pathArrays.routes.shortests.length >= routeSample ? this.pathLimitLabel : '') +
 				pathArrays.routes.shortests.length +
 				'</span>&nbsp;shortests'
-				: '1</span>&nbsp;shortest')
-			: '');
+				: '1</span>&nbsp;shortest'));
+	}
 
-	const routeStatusLongest = 
-		(pathArrays.routes.longests.length > 0 ?
-			'<span style="display: inline-block; width: 0.80em; height: 0.80em; background-color: ' + this.routeColorLongest + ';" ></span>' +
-			'<span style="margin-left: 1px; color: ' + this.routeColorLongest + ';" >' +
-			(pathArrays.routes.longests.length > 1 ?
-				(pathArrays.routes.longests.length >= routeSample ? this.pathLimitLabel : '') +
-				pathArrays.routes.longests.length +
-				'</span>&nbsp;longests'
-				: '1</span>&nbsp;longest')
-			: '');
+	// Longest
+	if (pathArrays.routes.shortests.length > 0) {
+		routeStatus.push(
+			'<span style="display: inline-block; width: 0.80em; height: 0.80em; background-color: ' + this.routeColorShortest + ';" ></span>' +
+			'<span style="margin-left: 1px; color: ' + this.routeColorShortest + ';" >' +
+			(pathArrays.routes.shortests.length > 1 ?
+				(pathArrays.routes.shortests.length >= routeSample ? this.pathLimitLabel : '') +
+				pathArrays.routes.shortests.length +
+				'</span>&nbsp;shortests'
+				: '1</span>&nbsp;shortest'));
+	}
 
-	const routeStatusEdge =
-		(pathArrays.routes.counts.size > 0 ?
+	// Edges
+	if (pathArrays.routes.counts.size > 0) {
+		routeStatus.push(
 			'<span style="color: ' + this.statLabelColorVisit + ';">#' +
 			(pathArrays.routes.counts.size > 1 ?
 				pathArrays.routes.counts.size +
 				'</span>&nbsp;edges'
-				: '1</span>&nbsp;edge')
-			: '');
-	
-	const routeStatusMissing =
-		(pathArrays.routes.missings.size > 0 ?
+				: '1</span>&nbsp;edge'));
+	}
+
+	// Missing
+	if (pathArrays.routes.missings.size > 0) {
+		routeStatus.push(
 			'<span style="color: ' + this.routeColorMissingEdge + ';">#' +
 			(pathArrays.routes.missings.size > 1 ?
 				pathArrays.routes.missings.size +
-				'</span>&nbsp;missing' 
-				: '1</span>&nbsp;missing')
-			: '');
+				'</span>&nbsp;missing'
+				: '1</span>&nbsp;missing'));
+	}
 
-	return 'Routes:&nbsp;' + routeStatusShortest + '&nbsp;' + routeStatusLongest + '&nbsp;' + routeStatusEdge + '&nbsp;' + routeStatusMissing;
+	return 'Routes:&nbsp;' + routeStatus.join('&nbsp;');
+
+	// const routeStatusShortest =
+	// 	(pathArrays.routes.shortests.length > 0 ?
+	// 		'<span style="display: inline-block; width: 0.80em; height: 0.80em; background-color: ' + this.routeColorShortest + ';" ></span>' +
+	// 		'<span style="margin-left: 1px; color: ' + this.routeColorShortest + ';" >' +
+	// 		(pathArrays.routes.shortests.length > 1 ?
+	// 			(pathArrays.routes.shortests.length >= routeSample ? this.pathLimitLabel : '') +
+	// 			pathArrays.routes.shortests.length +
+	// 			'</span>&nbsp;shortests'
+	// 			: '1</span>&nbsp;shortest')
+	// 		: '');
+
+	// const routeStatusLongest =
+	// 	(pathArrays.routes.longests.length > 0 ?
+	// 		'<span style="display: inline-block; width: 0.80em; height: 0.80em; background-color: ' + this.routeColorLongest + ';" ></span>' +
+	// 		'<span style="margin-left: 1px; color: ' + this.routeColorLongest + ';" >' +
+	// 		(pathArrays.routes.longests.length > 1 ?
+	// 			(pathArrays.routes.longests.length >= routeSample ? this.pathLimitLabel : '') +
+	// 			pathArrays.routes.longests.length +
+	// 			'</span>&nbsp;longests'
+	// 			: '1</span>&nbsp;longest')
+	// 		: '');
+
+	// const routeStatusEdge =
+	// 	(pathArrays.routes.counts.size > 0 ?
+	// 		'<span style="color: ' + this.statLabelColorVisit + ';">#' +
+	// 		(pathArrays.routes.counts.size > 1 ?
+	// 			pathArrays.routes.counts.size +
+	// 			'</span>&nbsp;edges'
+	// 			: '1</span>&nbsp;edge')
+	// 		: '');
+
+	// const routeStatusMissing =
+	// 	(pathArrays.routes.missings.size > 0 ?
+	// 		'<span style="color: ' + this.routeColorMissingEdge + ';">#' +
+	// 		(pathArrays.routes.missings.size > 1 ?
+	// 			pathArrays.routes.missings.size +
+	// 			'</span>&nbsp;missing'
+	// 			: '1</span>&nbsp;missing')
+	// 		: '');
+
+	// return 'Routes:&nbsp;' + routeStatusShortest + '&nbsp;' + routeStatusLongest + '&nbsp;' + routeStatusEdge + '&nbsp;' + routeStatusMissing;
 }
 
 /**
@@ -2846,34 +2931,58 @@ PathsExplorer.prototype.createStatMaxLabelMap = function (stats, icon, legend, i
  * Get stat path maps status
 */
 PathsExplorer.prototype.getStatStatus = function (pathArrays) {
+	const statStatus = [];
+
 	const statLabelVisitsCounts = pathArrays.stats.maps.visits.totalMap.size;
 	const statLabelCyclesCounts = pathArrays.stats.maps.cycles.totalMap.size;
 	const statLabelMaxDepthsCounts = pathArrays.stats.maps.maxDepths.totalMap.size;
 	const statLabelMaxVisitedCounts = pathArrays.stats.maps.maxVisited.totalMap.size;
 
-	const statStatusVisits =
-		(statLabelVisitsCounts > 0 ?
-			'<span style="color: ' + this.statLabelColorVisit + ';">#' + statLabelVisitsCounts + '</span>&nbsp;visits'
-		 	: '');
+	// Visits
+	if (statLabelVisitsCounts > 0) {
+		statStatus.push(
+			'<span style="color: ' + this.statLabelColorVisit + ';">#' + statLabelVisitsCounts + '</span>&nbsp;visits');
+	}
 
-	const statStatusCycles =
-		(statLabelCyclesCounts > 0 ?
-			'<span style="color: ' + this.statLabelColorCycle + ';">' + this.statCycleLabel + statLabelCyclesCounts + '</span>&nbsp;cycles' 
-			: '');
+	// Cycles
+	if (statLabelCyclesCounts > 0) {
+		statStatus.push(
+			'<span style="color: ' + this.statLabelColorCycle + ';">' + this.statCycleLabel + statLabelCyclesCounts + '</span>&nbsp;cycles');
+	}
 
-	const statStatusMaxDepths =
-		(statLabelMaxDepthsCounts > 0 ?
-			'<span style="color: ' + this.statLabelColorMaxDepth + ';">' + this.statMaxDepthsLabel + statLabelMaxDepthsCounts + '</span>&nbsp;depths' 
-			: '');
+	if (statLabelMaxDepthsCounts > 0) {
+		statStatus.push(
+			'<span style="color: ' + this.statLabelColorMaxDepth + ';">' + this.statMaxDepthsLabel + statLabelMaxDepthsCounts + '</span>&nbsp;depths');
+	}
 
-	const statStatusMaxVisited =
-		(statLabelMaxVisitedCounts > 0 ?
-			'<span style="color: ' + this.statLabelColorMaxVisited + ';">' + this.statMaxVisitedLabel + statLabelMaxVisitedCounts + '</span>&nbsp;visited' 
-			: '');
+	if (statLabelMaxVisitedCounts > 0) {
+		statStatus.push(
+			'<span style="color: ' + this.statLabelColorMaxVisited + ';">' + this.statMaxVisitedLabel + statLabelMaxVisitedCounts + '</span>&nbsp;visited');
+	}
 
+	return 'Stats:&nbsp;' + statStatus.join('&nbsp;');
 
-	return 'Stats:&nbsp;' + statStatusVisits + '&nbsp;' + statStatusCycles + '&nbsp;' + statStatusMaxDepths + '&nbsp;' + statStatusMaxVisited;
+	// const statStatusVisits =
+	// 	(statLabelVisitsCounts > 0 ?
+	// 		'<span style="color: ' + this.statLabelColorVisit + ';">#' + statLabelVisitsCounts + '</span>&nbsp;visits'
+	// 		: '');
 
+	// const statStatusCycles =
+	// 	(statLabelCyclesCounts > 0 ?
+	// 		'<span style="color: ' + this.statLabelColorCycle + ';">' + this.statCycleLabel + statLabelCyclesCounts + '</span>&nbsp;cycles'
+	// 		: '');
+
+	// const statStatusMaxDepths =
+	// 	(statLabelMaxDepthsCounts > 0 ?
+	// 		'<span style="color: ' + this.statLabelColorMaxDepth + ';">' + this.statMaxDepthsLabel + statLabelMaxDepthsCounts + '</span>&nbsp;depths'
+	// 		: '');
+
+	// const statStatusMaxVisited =
+	// 	(statLabelMaxVisitedCounts > 0 ?
+	// 		'<span style="color: ' + this.statLabelColorMaxVisited + ';">' + this.statMaxVisitedLabel + statLabelMaxVisitedCounts + '</span>&nbsp;visited'
+	// 		: '');
+
+	// return 'Stats:&nbsp;' + statStatusVisits + '&nbsp;' + statStatusCycles + '&nbsp;' + statStatusMaxDepths + '&nbsp;' + statStatusMaxVisited;
 }
 
 /**
