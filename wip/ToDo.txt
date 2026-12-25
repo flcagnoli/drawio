@@ -48,6 +48,9 @@
         / ■ shortest route
         / ■ longest route
     > UI improvements
+        / Missing edges and nodes
+        / Path arrays consolidation
+        / Shuffle edges on walk
         / Duration and speed parameters width sufix
         / Shortest and longest character icon
         / Legend colors
@@ -60,10 +63,6 @@
         - Stat detail on node click
         - Graph walk report on Paths Explorer contanier
     > Light walk
-        / Missing edges and nodes
-        / Path arrays consolidation
-        / Shuffle edges on walk
-        / Sample not pinned
         > Light walk
             / Graph fase, for start and end
             > No cycle fases
