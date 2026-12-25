@@ -251,53 +251,51 @@ PathsExplorer.prototype.getPlayMaxDuration = function (pathArrays, duration, spe
  */
 PathsExplorer.prototype.getPlayStatus = function (label, pathArrays, playSample, pathLimit, duration) {
 
+	const playLegends = this.getPlayLegends(pathArrays, playSample, pathLimit, duration);
+
+	// Duration tail
+	playLegends.push(
+		'paths (' + Math.round(duration) + 's)');
+
+	return label + ' ' + playLegends.join('&nbsp;');
+};
+
+/**
+ * Play status 
+ */
+PathsExplorer.prototype.getPlayLegends = function (pathArrays, playSample, pathLimit) {
+
 	const total = pathArrays.paths.length;
 
-	const playStatus = [];
+	const playLegends = [];
 
 	// Sample play
 	if (total > playSample) {
-		playStatus.push(
+		playLegends.push(
 			'<span style="color: ' + this.playColorSample + ';">' + this.pathSampleLabel + playSample + '</span>');
 
-		playStatus.push('of');
+		playLegends.push('of');
 		if (total >= pathLimit) {
-			playStatus.push(
+			playLegends.push(
 				'<span style="color: ' + this.playColorTotal + ';">' + this.pathLimitLabel + total + '</span>');
 
 		} else {
-			playStatus.push(
+			playLegends.push(
 				'<span style="color: ' + this.playColorTotal + ';">' + this.pathVisitLabel + total + '</span>');
 		}
 	} else {
 		// Not sample total
 		if (total >= pathLimit) {
-			playStatus.push(
+			playLegends.push(
 				'<span style="color: ' + this.playColorTotal + ';">' + this.pathLimitLabel + total + '</span>');
 
 		} else {
-			playStatus.push(
+			playLegends.push(
 				'<span style="color: ' + this.playColorTotal + ';">' + this.pathVisitLabel + total + '</span>');
 		}
 	}
 
-	// Duration tail
-	playStatus.push(
-		'paths (' + Math.round(duration) + 's)');
-
-
-	return label + ' ' + playStatus.join('&nbsp;');
-
-	// return label + ' ' +
-	// 	(total > playSample ?
-	// 		'<span style="color: ' + this.playColorSample + ';">' + this.pathSampleLabel + playSample + '</span> of&nbsp;'
-	// 		: '') +
-	// 	'<span style="color: ' + this.playColorSample + ';">' +
-	// 	(total >= pathLimit ?
-	// 		this.pathLimitLabel
-	// 		: this.pathVisitLabel) +
-	// 	total + '</span>&nbsp;' +
-	// 	'paths (' + Math.round(duration) + 's)';
+	return playLegends;
 }
 
 /**
@@ -567,8 +565,8 @@ PathsExplorer.prototype.openDialog = function () {
 	const tools = this.createTools();
 	this.container.appendChild(tools);
 
-	const legend = this.createLegend();
-	this.container.appendChild(legend);
+	const legends = this.createLegends();
+	this.container.appendChild(legends);
 
 	window.addEventListener('keydown', this.handleKeys, true);
 	window.addEventListener('resize', this.handleResize);
@@ -859,22 +857,22 @@ PathsExplorer.prototype.createTools = function () {
 /**
  * Creates the legend bottom left
  */
-PathsExplorer.prototype.createLegend = function () {
-	const legend = document.createElement('div');
-	legend.style.position = 'absolute';
-	legend.style.left = '4px';
-	legend.style.bottom = '4px';
-	legend.style.display = 'flex';
-	legend.style.flexDirection = 'column';
-	legend.style.gap = '4px';
-	legend.style.padding = '5px 6px';
-	legend.style.borderRadius = '10px';
-	legend.style.fontSize = '12px';
-	legend.style.lineHeight = '1.3';
-	legend.style.color = 'inherit';
-	legend.style.backdropFilter = 'blur(6px)';
-	legend.style.pointerEvents = 'none';
-	legend.style.zIndex = 1;
+PathsExplorer.prototype.createLegends = function () {
+	const legends = document.createElement('div');
+	legends.style.position = 'absolute';
+	legends.style.left = '4px';
+	legends.style.bottom = '4px';
+	legends.style.display = 'flex';
+	legends.style.flexDirection = 'column';
+	legends.style.gap = '4px';
+	legends.style.padding = '5px 6px';
+	legends.style.borderRadius = '10px';
+	legends.style.fontSize = '12px';
+	legends.style.lineHeight = '1.3';
+	legends.style.color = 'inherit';
+	legends.style.backdropFilter = 'blur(6px)';
+	legends.style.pointerEvents = 'none';
+	legends.style.zIndex = 1;
 
 	// TODO: add counts with symbols
 	const items = [
@@ -908,10 +906,10 @@ PathsExplorer.prototype.createLegend = function () {
 
 		row.appendChild(symbol);
 		row.appendChild(label);
-		legend.appendChild(row);
+		legends.appendChild(row);
 	}
 
-	return legend;
+	return legends;
 };
 
 /**
