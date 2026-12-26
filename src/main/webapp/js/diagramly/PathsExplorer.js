@@ -2070,7 +2070,6 @@ PathsExplorer.prototype.linkPathArrays = function (svgElement) {
 		this.linkPathsMaps(svgElement, this.pathMaps);
 	}
 	if (this.pathArrays !== null) {
-		this.createStatPathMaps(this.pathArrays);
 		this.createRoutePathArrays(this.pathMaps, this.pathArrays, this.routeSample);
 		this.createPlayPathArrays(this.pathArrays, this.playSample, this.duration, this.speed);
 	}

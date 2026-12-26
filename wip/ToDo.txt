@@ -59,6 +59,7 @@
         / Adaptative legend, show only neccesary
         / Stroke size relative to edge, in shortest and longest routes
         / Scale font size in edge counts
+        / Fix play issues with graph change
         > Scale play circle
         ? Cycle rename to loop eval
         ? Stat detail on node click
