@@ -761,7 +761,7 @@ PathsExplorer.prototype.createParameters = function (statChange, routeChange, ma
 	section.appendChild(maxDepthEntry);
 
 	const maxVistedEntry = this.createEntry('Max visited per node');
-	this.createInputIntStepper(maxVistedEntry, 'peMaxVisitedInput', 'Max visited', maxVisitedChange, this.maxVisited, 1, 32);
+	this.createInputIntStepper(maxVistedEntry, 'peMaxVisitedInput', 'Max visited', maxVisitedChange, this.maxVisited, 1, 64);
 	section.appendChild(maxVistedEntry);
 
 	const durationEntry = this.createEntry('Duration');
@@ -1904,7 +1904,10 @@ PathsExplorer.prototype.lightWalkPathMaps = function (pathMaps, pathLimit) {
 	// TODO: implmement limit fase 4
 	console.warn('Limit fase 4: dont reach end with depth ' + depth + ' and visited 2, light walk ' + Math.round(performance.now() - timing) + 'ms');
 
+	// Default max visited 2 and max depth initial limit
 	this.setStatus('Try play', 3);
+	this.setMaxDepth(limitDepth); 
+	this.setMaxVisited(2);
 	return false;
 }
 
