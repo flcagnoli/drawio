@@ -537,9 +537,10 @@ PathsExplorer.prototype.addToolbarButton = function (toolbar) {
  * `mxCodec`
  */
 PathsExplorer.prototype.openDialog = function () {
+
+	// Hide editor windows
 	if (this.editorUi != null) {
 		const windows = [];
-
 		if (this.editorUi.actions != null) {
 			windows.push(
 				this.editorUi.actions.textOutlineWindow,
@@ -547,14 +548,12 @@ PathsExplorer.prototype.openDialog = function () {
 				this.editorUi.actions.outlineWindow
 			);
 		}
-
 		if (this.editorUi.menus != null) {
 			windows.push(this.editorUi.menus.tagsWindow);
 		}
 
 		for (let i = 0; i < windows.length; i++) {
 			const windowAction = windows[i];
-
 			if (windowAction != null && windowAction.window != null && windowAction.window.isVisible()) {
 				this.hiddenWindows.push(windowAction.window);
 				windowAction.window.setVisible(false);
@@ -562,34 +561,44 @@ PathsExplorer.prototype.openDialog = function () {
 		}
 	}
 
+	// The main container include the graph contaner, actions, parameters, zoom, legends and a log window 
 	this.container = this.createContainer(this.sourceGraph);
 
+	// The graph container is where the SVG will be rendered
 	this.graphContainer = this.createGraphContainer();
 	this.container.appendChild(this.graphContainer);
 
+	// Play, stop and close actions
 	const actions = this.createActions(this.playChange, this.stopChange, this.close);
 	this.container.appendChild(actions);
 
+	// Stats, routes, max depth, max visited, duration and speed
 	const parameters = this.createParameters(this.statsChange, this.routesChange, this.maxDepthChange, this.maxVisitedChange, this.durationChange, this.speedChange);
 	this.container.appendChild(parameters);
 
-	const tools = this.createTools();
+	// Zoom in, out and reset buttons
+	const tools = this.createZoom();
 	this.container.appendChild(tools);
 
+	// Legends will be generated on walk
 	const legends = this.createLegends();
 	this.container.appendChild(legends);
 
+	// Event to handle keyword, resize and wheel events
 	window.addEventListener('keydown', this.handleKeys, true);
 	window.addEventListener('resize', this.handleResize);
 	this.graphContainer.addEventListener('wheel', this.handleWheel, { passive: false });
 
+	// Con the source graph in the graph container
 	this.graph = this.createGraph(this.graphContainer, this.sourceGraph);
 
+	// Log window
 	this.createLogWindow();
 
 	// Light walk
 	this.lightWalkPathMaps(this.createPathMaps(this.graph), this.pathLimit);
 
+	// Initial status displayed for 3 seconds
 	this.setStatus('Ready to play', 3);
 };
 
@@ -839,30 +848,30 @@ PathsExplorer.prototype.createInputIntStepper = function (entry, id, name, chang
 /**
  * Creates the zoom and reset tools bottom right
  */
-PathsExplorer.prototype.createTools = function () {
-	const tools = document.createElement('div');
-	tools.style.position = 'absolute';
-	tools.style.right = '14px';
-	tools.style.bottom = '14px';
-	tools.style.display = 'flex';
-	tools.style.flexDirection = 'column';
-	tools.style.gap = '6px';
-	tools.style.zIndex = 1;
+PathsExplorer.prototype.createZoom = function () {
+	const zoom = document.createElement('div');
+	zoom.style.position = 'absolute';
+	zoom.style.right = '14px';
+	zoom.style.bottom = '14px';
+	zoom.style.display = 'flex';
+	zoom.style.flexDirection = 'column';
+	zoom.style.gap = '6px';
+	zoom.style.zIndex = 1;
 
-	tools.appendChild(this.createButton('peZoomIn', this.zoomInLabel, mxResources.get('zoomIn'),
+	zoom.appendChild(this.createButton('peZoomIn', this.zoomInLabel, mxResources.get('zoomIn'),
 		mxUtils.bind(this, function () {
 			this.zoomBy(1.2);
 		})));
-	tools.appendChild(this.createButton('peZoomOut', this.zoomOutLabel, mxResources.get('zoomOut'),
+	zoom.appendChild(this.createButton('peZoomOut', this.zoomOutLabel, mxResources.get('zoomOut'),
 		mxUtils.bind(this, function () {
 			this.zoomBy(1 / 1.2);
 		})));
-	tools.appendChild(this.createButton('peReset', this.zoomResetLabel, mxResources.get('reset'),
+	zoom.appendChild(this.createButton('peReset', this.zoomResetLabel, mxResources.get('reset'),
 		mxUtils.bind(this, function () {
 			this.resetView();
 		})));
 
-	return tools;
+	return zoom;
 };
 
 /**
