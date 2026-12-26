@@ -1730,7 +1730,7 @@ PathsExplorer.prototype.getPathArrays = function (pathMaps, maxDepth, maxVisited
 		const statLegends = this.getStatLegends(this.pathArrays);
 		const routeLegneds = this.getRouteLegends(this.pathArrays, routeSample);
 		const legends = [...playLegends, ...statLegends, ...routeLegneds];
-		console.debug(legends);
+
 		this.updateLegends(legends);
 
 		console.debug(this.pathArrays);
@@ -2514,12 +2514,12 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, pathArrays) 
 		}
 	}
 
-
 	// Create edge geometry
 	const edgeGeometryElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
 	edgeGeometryElement.id = 'peEdgesGeometry';
 	rootElement.appendChild(edgeGeometryElement);
 
+	// Edges count
 	var index = 0;
 	for (const [id, count] of pathArrays.routes.counts) {
 		const edge = this.pathMaps.edgeMap.get(id);
@@ -2531,12 +2531,42 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, pathArrays) 
 		const node = this.pathMaps.nodeMap.get(edge.source);
 		if (node === undefined || node.path === null) {
 			console.warn(edge.source + ' node undefined or with no path');
-			continue;
 		}
+
+		// Default scale, font size and pan
+		var edgeTextScale = 1;
+		var edgeTextFontSize = 12; 
+		var edgeTextPan = 4;
+
+		// Get scale for label geometry
+		const labelGeometryElement = rootElement.querySelector('[data-cell-id="' + node.id + '-label"] g');
+		if (labelGeometryElement) {			
+			const transform = labelGeometryElement.getAttribute('transform');
+			if (transform != null && transform.length > 0) {
+				const match = transform.match(/scale\(\s*([+-]?\d*\.?\d+(?:e[+-]?\d+)?)\s*\)/i);
+				const scale = match ? Number(match[1]) : null;
+				if (scale !==null) {
+					edgeTextScale = scale;
+				} 
+			}
+		}
+
+		// Get label font size
+		const labelElement = rootElement.querySelector('[data-cell-id="' + node.id + '-label"] foreignObject>div>div>div');
+		if (labelElement) {
+			const computedFontSize = window.getComputedStyle(labelElement).fontSize;
+			if (computedFontSize != null && computedFontSize.length > 0) {
+				edgeTextFontSize = parseFloat(computedFontSize);
+			}
+		}
+
+		// Scale font size and pan relative to the node label scale
+		edgeTextFontSize = (edgeTextFontSize - 3) * edgeTextScale;
+		edgeTextPan = edgeTextPan * edgeTextScale;
 
 		const nodePoint = (node !== undefined || node.path === null) ? this.getStartPoint(node.path) : null;
 		const edgePoint = this.getStartPoint(edge.path);
-		const textPoint = this.panEdgePoint(edgePoint, nodePoint);
+		const textPoint = this.panEdgePoint(edgePoint, nodePoint, edgeTextPan);
 
 		const edgeTextElement = document.createElementNS('http://www.w3.org/2000/svg', 'text');
 		edgeTextElement.setAttribute('id', 'peEdgeCount' + index);
@@ -2548,7 +2578,7 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, pathArrays) 
 		if (textPoint.baseline !== null) {
 			edgeTextElement.setAttribute('dominant-baseline', textPoint.baseline);
 		}
-		edgeTextElement.setAttribute('font-size', '8px');
+		edgeTextElement.setAttribute('font-size', edgeTextFontSize + 'px');
 		edgeTextElement.setAttribute('fill', this.statLabelColorVisit); //  'light-dark(#000000, var(--ge-light-color, #ffffff))'
 		edgeTextElement.textContent = this.statVisitLabel + String(count);
 		edgeGeometryElement.appendChild(edgeTextElement);
@@ -2556,6 +2586,7 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, pathArrays) 
 		index++;
 	}
 
+	// Missing edges 0 count
 	index = 0;
 	for (const id of pathArrays.routes.missings) {
 		const edge = this.pathMaps.edgeMap.get(id);
@@ -2569,9 +2600,40 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, pathArrays) 
 			console.warn(edge.source + ' node undefined or with no path');
 		}
 
+		// Default scale, font size and pan
+		var edgeTextScale = 1;
+		var edgeTextFontSize = 12; 
+		var edgeTextPan = 4;
+
+		// Get scale for label geometry
+		const labelGeometryElement = rootElement.querySelector('[data-cell-id="' + node.id + '-label"] g');
+		if (labelGeometryElement) {			
+			const transform = labelGeometryElement.getAttribute('transform');
+			if (transform != null && transform.length > 0) {
+				const match = transform.match(/scale\(\s*([+-]?\d*\.?\d+(?:e[+-]?\d+)?)\s*\)/i);
+				const scale = match ? Number(match[1]) : null;
+				if (scale !==null) {
+					edgeTextScale = scale;
+				} 
+			}
+		}
+
+		// Get label font size
+		const labelElement = rootElement.querySelector('[data-cell-id="' + node.id + '-label"] foreignObject>div>div>div');
+		if (labelElement) {
+			const computedFontSize = window.getComputedStyle(labelElement).fontSize;
+			if (computedFontSize != null && computedFontSize.length > 0) {
+				edgeTextFontSize = parseFloat(computedFontSize);
+			}
+		}
+
+		// Scale font size and pan relative to the node label scale
+		edgeTextFontSize = (edgeTextFontSize - 3) * edgeTextScale;
+		edgeTextPan = edgeTextPan * edgeTextScale;
+
 		const nodePoint = (node !== undefined || node.path === null) ? this.getStartPoint(node.path) : null;
 		const edgePoint = this.getStartPoint(edge.path);
-		const textPoint = this.panEdgePoint(edgePoint, nodePoint);
+		const textPoint = this.panEdgePoint(edgePoint, nodePoint, edgeTextPan);
 
 		const edgeTextElement = document.createElementNS('http://www.w3.org/2000/svg', 'text');
 		edgeTextElement.setAttribute('id', 'peEdgeMissing' + index);
@@ -2583,7 +2645,7 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, pathArrays) 
 		if (textPoint.baseline !== null) {
 			edgeTextElement.setAttribute('dominant-baseline', textPoint.baseline);
 		}
-		edgeTextElement.setAttribute('font-size', '8px');
+		edgeTextElement.setAttribute('font-size', edgeTextFontSize + 'px');
 		edgeTextElement.setAttribute('fill', this.statLabelColorMissingEdge);
 		edgeTextElement.textContent = '#0';
 		edgeGeometryElement.appendChild(edgeTextElement);
@@ -2603,8 +2665,7 @@ PathsExplorer.prototype.getStartPoint = function (path) {
 /**
  * Pad from edgePoint, considering nodePoint or default to edgePoint
  */
-PathsExplorer.prototype.panEdgePoint = function (edgePoint, nodePoint) {
-	const pad = 4;
+PathsExplorer.prototype.panEdgePoint = function (edgePoint, nodePoint, pad) {
 	const cx = nodePoint !== null ? nodePoint.x : edgePoint.x;
 	const cy = nodePoint !== null ? nodePoint.y : edgePoint.y;
 	const x0 = edgePoint.x;
@@ -3091,7 +3152,12 @@ PathsExplorer.prototype.showStatPathMaps = function (svgElement, pathArrays) {
 		if (!labelElement) {
 			continue;
 		}
-		const labelElementFontSize = parseFloat(window.getComputedStyle(labelElement).fontSize);
+
+		var labelElementFontSize = 12; // Default font size
+		const computedFontSize = window.getComputedStyle(labelElement).fontSize;
+		if (computedFontSize != null && computedFontSize.length > 0) {
+			labelElementFontSize = parseFloat(computedFontSize);
+		}
 
 		var statElementCreated = false;
 		var statElement = labelElement.querySelector('div.peStat');
@@ -3117,7 +3183,11 @@ PathsExplorer.prototype.showStatPathMaps = function (svgElement, pathArrays) {
 			continue;
 		}
 
-		const labelElementFontSize = parseFloat(window.getComputedStyle(labelElement).fontSize);
+		var labelElementFontSize = 12; // Default font size
+		const computedFontSize = window.getComputedStyle(labelElement).fontSize;
+		if (computedFontSize != null && computedFontSize.length > 0) {
+			labelElementFontSize = parseFloat(computedFontSize);
+		}
 
 		const statElement = document.createElement('div');
 		statElement.id = id + '-label-stat';
@@ -3147,7 +3217,12 @@ PathsExplorer.prototype.showStatPathMaps = function (svgElement, pathArrays) {
 		if (!labelElement) {
 			continue;
 		}
-		const labelElementFontSize = parseFloat(window.getComputedStyle(labelElement).fontSize);
+
+		var labelElementFontSize = 12; // Default font size
+		const computedFontSize = window.getComputedStyle(labelElement).fontSize;
+		if (computedFontSize != null && computedFontSize.length > 0) {
+			labelElementFontSize = parseFloat(computedFontSize);
+		}
 
 		var statElementCreated = false;
 		var statElement = labelElement.querySelector('div.peStat');
@@ -3172,7 +3247,12 @@ PathsExplorer.prototype.showStatPathMaps = function (svgElement, pathArrays) {
 		if (!labelElement) {
 			continue;
 		}
-		const labelElementFontSize = parseFloat(window.getComputedStyle(labelElement).fontSize);
+
+		var labelElementFontSize = 12; // Default font size
+		const computedFontSize = window.getComputedStyle(labelElement).fontSize;
+		if (computedFontSize != null && computedFontSize.length > 0) {
+			labelElementFontSize = parseFloat(computedFontSize);
+		}
 
 		var statElementCreated = false;
 		var statElement = labelElement.querySelector('div.peStat');
