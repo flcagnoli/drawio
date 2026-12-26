@@ -59,8 +59,9 @@
         / Adaptative legend, show only neccesary
         / Stroke size relative to edge, in shortest and longest routes
         / Scale font size in edge counts
-        / Fix play issues with graph change
-        > Scale play circle
+        / Fix play issues on graph change
+        / Scale play circle
+        - Missing node legend and in status
         ? Cycle rename to loop eval
         ? Stat detail on node click
     > Light walk

@@ -2247,6 +2247,10 @@ PathsExplorer.prototype.animatePlayPathArrays = function (svgElement, pathArrays
 		const motionDuration = pathArrays.play.paths[index].duration;
 		// const duration = index < durations.length ? durations[index] : durations[durations.length];
 
+		const playScale = this.graph.view.scale;
+		const playRadius = 5 * playScale;
+		const playTextFontSize = 6 * playScale;
+
 		const playGeometryElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
 		playGeometryElement.id = 'pePlay' + index;
 		playGeometryElement.classList.add('pePlay');
@@ -2255,7 +2259,7 @@ PathsExplorer.prototype.animatePlayPathArrays = function (svgElement, pathArrays
 		const circleElement = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
 		circleElement.setAttribute('x', '0');
 		circleElement.setAttribute('y', '0');
-		circleElement.setAttribute('r', '5');
+		circleElement.setAttribute('r', String(playRadius));
 		circleElement.setAttribute('fill', this.playColor);
 		playGeometryElement.appendChild(circleElement);
 
@@ -2263,7 +2267,7 @@ PathsExplorer.prototype.animatePlayPathArrays = function (svgElement, pathArrays
 		textElement.setAttribute('x', '0');
 		textElement.setAttribute('y', '0');
 		textElement.setAttribute('fill', '#ffffff');
-		textElement.setAttribute('font-size', '6px');
+		textElement.setAttribute('font-size', String (playTextFontSize) + 'px');
 		textElement.setAttribute('text-anchor', 'middle');
 		textElement.setAttribute('dominant-baseline', 'central');
 		textElement.textContent = String(index + 1);
@@ -2618,22 +2622,9 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, pathArrays) 
 		}
 
 		// Default scale, font size and pan
-		var edgeTextScale = 1;
+		var edgeTextScale = this.graph.view.scale;
 		var edgeTextFontSize = 12;
 		var edgeTextPan = 4;
-
-		// Get scale for label geometry
-		const labelGeometryElement = rootElement.querySelector('[data-cell-id="' + node.id + '-label"] g');
-		if (labelGeometryElement) {
-			const transform = labelGeometryElement.getAttribute('transform');
-			if (transform != null && transform.length > 0) {
-				const match = transform.match(/scale\(\s*([+-]?\d*\.?\d+(?:e[+-]?\d+)?)\s*\)/i);
-				const scale = match ? Number(match[1]) : null;
-				if (scale !== null) {
-					edgeTextScale = scale;
-				}
-			}
-		}
 
 		// Get label font size
 		const labelElement = rootElement.querySelector('[data-cell-id="' + node.id + '-label"] foreignObject>div>div>div');
@@ -2685,22 +2676,10 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, pathArrays) 
 		}
 
 		// Default scale, font size and pan
-		var edgeTextScale = 1;
+		var edgeTextScale = this.graph.view.scale;
 		var edgeTextFontSize = 12;
 		var edgeTextPan = 4;
 
-		// Get scale for label geometry
-		const labelGeometryElement = rootElement.querySelector('[data-cell-id="' + node.id + '-label"] g');
-		if (labelGeometryElement) {
-			const transform = labelGeometryElement.getAttribute('transform');
-			if (transform != null && transform.length > 0) {
-				const match = transform.match(/scale\(\s*([+-]?\d*\.?\d+(?:e[+-]?\d+)?)\s*\)/i);
-				const scale = match ? Number(match[1]) : null;
-				if (scale !== null) {
-					edgeTextScale = scale;
-				}
-			}
-		}
 
 		// Get label font size
 		const labelElement = rootElement.querySelector('[data-cell-id="' + node.id + '-label"] foreignObject>div>div>div');
@@ -2731,7 +2710,7 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, pathArrays) 
 		}
 		edgeTextElement.setAttribute('font-size', edgeTextFontSize + 'px');
 		edgeTextElement.setAttribute('fill', this.statLabelColorMissingEdge);
-		edgeTextElement.textContent = '#0';
+		edgeTextElement.textContent = this.statVisitLabel + '0';
 		edgeGeometryElement.appendChild(edgeTextElement);
 
 		index++;
@@ -3257,7 +3236,7 @@ PathsExplorer.prototype.showStatPathMaps = function (svgElement, pathArrays) {
 		const missingNodeStatElement = document.createElement('span');
 		missingNodeStatElement.style.color = this.statLabelColorMissingNode;
 		missingNodeStatElement.title = 'Missing node';
-		missingNodeStatElement.innerHTML = '#0';
+		missingNodeStatElement.innerHTML = this.statVisitLabel + '0';
 		statElement.appendChild(missingNodeStatElement);
 	}
 
