@@ -57,7 +57,7 @@
         / Play status #paths
         / Route status consistence with legends
         / Adaptative legend, show only neccesary
-        > Stroke size relative to edge, in shortest and longest routes
+        / Stroke size relative to edge, in shortest and longest routes
         - Font size in circle text and edge counts, eval foreign object
         - Cycle rename to loop eval
         - Stat detail on node click

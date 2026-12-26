@@ -2222,7 +2222,7 @@ PathsExplorer.prototype.samplePathArrays = function (pathArrays, sample) {
 	const k = Math.min(sample, n);
 	if (k <= 0) return [];
 	if (k === 1) return [pathArrays[0]];
-	if (k === n) return pathArrays.slice();
+	if (k === n) return pathArrays;
 
 	const step = (n - 1) / (k - 1);
 	return Array.from({ length: k }, (_, i) => pathArrays[Math.round(i * step)]);
@@ -2273,27 +2273,26 @@ PathsExplorer.prototype.createRoutePathArrays = function (pathMaps, pathArrays, 
 	const shortestSampleArrays = this.samplePathArrays(shortestArrays, routeSample);
 	for (var index = 0; index < shortestSampleArrays.length; index++) {
 		const uniqueArray = this.uniqueArray(shortestSampleArrays[index]);
-		shortestArray.push(this.linearPath(uniqueArray));
+		shortestArray.push(uniqueArray);
 	}
 
 	const longestArray = [];
 	const longestSampleArrays = this.samplePathArrays(longestArrays, routeSample);
 	for (var index = 0; index < longestSampleArrays.length; index++) {
 		const uniqueArray = this.uniqueArray(longestSampleArrays[index]);
-		longestArray.push(this.linearPath(uniqueArray));
+		longestArray.push(uniqueArray);
 	}
 
 	const countMap = pathArrays.counts.edgeMap;
 	const missingSet = pathArrays.missings.edgeSet;
 
 	pathArrays.routes = {
-		'shortests': shortestArray,
-		'longests': longestArray,
 		'counts': countMap,
-		'missings': missingSet
+		'missings': missingSet,
+		'shortests': shortestArray,
+		'longests': longestArray
 	}
 
-	return { 'shortests': shortestArray, 'longests': longestArray, 'counts': countMap, 'missings': missingSet };
 };
 
 /**
@@ -2328,30 +2327,8 @@ PathsExplorer.prototype.uniqueArray = function (array) {
 		}
 	}
 	return Array.from(map.values());
-}
-
-/**
- * Create a linear path form arrays. Supports path arrays, node arrays, or edge arrays.
- * Path are interrupted, respecting intermediate moves, contrary to play arrays move 
- * continually over nodes and edges.
-*/
-PathsExplorer.prototype.linearPath = function (arrays) {
-	const pathArray = [];
-	for (var index = 0; index < arrays.length; index++) {
-		const array = arrays[index];
-		if (array) {
-			if (typeof array == 'string' && array.trim().length > 0) {
-				pathArray.push(array);
-			} else if (array.path && typeof array.path == 'string' && array.path.trim().length > 0) {
-				pathArray.push(array.path);
-			}
-		}
-	}
-	if (pathArray.length <= 0) {
-		return null;
-	}
-	return pathArray.join(' ');
 };
+
 
 /**
  * Remove routes and arrays
@@ -2496,27 +2473,45 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, pathArrays) 
 	rootElement.prepend(routeGeometryElement);
 
 	for (var index = 0; index < pathArrays.routes.longests.length; index++) {
-		const longestPath = pathArrays.routes.longests[index];
+		const edgeArray = pathArrays.routes.longests[index];
 
-		const longestElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-		longestElement.setAttribute('id', 'peRouteLongest' + index);
-		longestElement.setAttribute('d', longestPath);
-		longestElement.setAttribute('fill', 'none');
-		longestElement.setAttribute('stroke-width', '3.5');
-		longestElement.setAttribute('stroke', this.statLabelColorLongest);
-		routeGeometryElement.appendChild(longestElement);
+		for (var edgeIndex = 0; edgeIndex < edgeArray.length; edgeIndex++) {
+			const edge = edgeArray[edgeIndex];
+
+			const pathElements = svgElement.querySelectorAll('g[data-cell-id="' + edge.id + '"]>path');
+			const pathElement = pathElements.length > 1 ? pathElements[1] : (pathElements.length === 1 ? pathElements[0] : null);
+			const pathElementStrokeWidth = pathElement ? pathElement.getAttribute('stroke-width') : null;
+			const longestStrokeWidth = pathElementStrokeWidth ? pathElementStrokeWidth * 4.5 : 3.5;
+
+			const longestEdgeElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+			longestEdgeElement.setAttribute('id', 'peRouteLongest' + index + 'edge' + edgeIndex);
+			longestEdgeElement.setAttribute('d', edge.path);
+			longestEdgeElement.setAttribute('fill', 'none');
+			longestEdgeElement.setAttribute('stroke-width', longestStrokeWidth);
+			longestEdgeElement.setAttribute('stroke', this.statLabelColorLongest);
+			routeGeometryElement.appendChild(longestEdgeElement);
+		}
 	}
 
 	for (var index = 0; index < pathArrays.routes.shortests.length; index++) {
-		const shortestPath = pathArrays.routes.shortests[index];
+		const edgeArray = pathArrays.routes.shortests[index];
 
-		const shortestElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-		shortestElement.setAttribute('id', 'peRouteShortest' + index);
-		shortestElement.setAttribute('d', shortestPath);
-		shortestElement.setAttribute('fill', 'none');
-		shortestElement.setAttribute('stroke-width', '1.5');
-		shortestElement.setAttribute('stroke', this.statLabelColorShortest);
-		routeGeometryElement.appendChild(shortestElement);
+		for (var edgeIndex = 0; edgeIndex < edgeArray.length; edgeIndex++) {
+			const edge = edgeArray[edgeIndex];
+
+			const pathElements = svgElement.querySelectorAll('g[data-cell-id="' + edge.id + '"]>path');
+			const pathElement = pathElements.length > 1 ? pathElements[1] : (pathElements.length === 1 ? pathElements[0] : null);
+			const pathElementStrokeWidth = pathElement ? pathElement.getAttribute('stroke-width') : null;
+			const shortestStrokeWidth = pathElementStrokeWidth ? pathElementStrokeWidth * 2.7 : 1.5;
+
+			const shortestEdgeElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+			shortestEdgeElement.setAttribute('id', 'peRouteShortest' + index + 'edge' + edgeIndex);
+			shortestEdgeElement.setAttribute('d', edge.path);
+			shortestEdgeElement.setAttribute('fill', 'none');
+			shortestEdgeElement.setAttribute('stroke-width', shortestStrokeWidth);
+			shortestEdgeElement.setAttribute('stroke', this.statLabelColorShortest);
+			routeGeometryElement.appendChild(shortestEdgeElement);
+		}
 	}
 
 
