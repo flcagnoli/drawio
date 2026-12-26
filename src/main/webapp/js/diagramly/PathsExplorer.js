@@ -43,8 +43,8 @@ function PathsExplorer(srouceGraph, editorUi) {
 	this.stopChange = PathsExplorer.prototype.stopChange.bind(this);
 
 	this.graphChange = PathsExplorer.prototype.graphChange.bind(this);
-	this.statsChange = PathsExplorer.prototype.statsChange.bind(this);
-	this.routesChange = PathsExplorer.prototype.routesChange.bind(this);
+	this.statChange = PathsExplorer.prototype.statChange.bind(this);
+	this.routeChange = PathsExplorer.prototype.routeChange.bind(this);
 	this.maxDepthChange = PathsExplorer.prototype.maxDepthChange.bind(this);
 	this.maxVisitedChange = PathsExplorer.prototype.maxVisitedChange.bind(this);
 	this.durationChange = PathsExplorer.prototype.durationChange.bind(this);
@@ -110,11 +110,7 @@ PathsExplorer.prototype.graphChange = function () {
 	// Removes play and route on pan, stats are not afected
 	this.removePlayPathArrays(svgElement);
 	this.removeRoutePathArrays(svgElement);
-	this.removePathArrays();
-
-	if (this.pathMaps !== null) {
-		this.linkPathsMaps(svgElement, this.pathMaps);
-	}
+	this.linkPathArrays(svgElement);
 
 	if (this.isRoute()) {
 		// Show routes lazy loading
@@ -346,21 +342,25 @@ PathsExplorer.prototype.walkAnimate = function () {
 		return null;
 	}
 
+	const keyframe = [
+		{ opacity: 1 },
+		{ opacity: 0.3 }, // Lightest point
+		{ opacity: 1 }
+	];
+	const options = {
+		duration: 1500, // 1.5 seconds per cycle
+		iterations: Infinity,
+		easing: 'ease-in-out'
+	};
+
 	const playLabel = document.getElementById('pePlayLabel');
+	const statCheckboxLabel = document.getElementById('peStatCheckboxLabel');
+	const routeCheckboxLabel = document.getElementById('peRouteCheckboxLabel');
 
 	this.walk = [];
-	this.walk.push(playLabel.animate(
-		[
-			{ opacity: 1 },
-			{ opacity: 0.3 }, // Lightest point
-			{ opacity: 1 }
-		],
-		{
-			duration: 1500, // 1.5 seconds per cycle
-			iterations: Infinity,
-			easing: 'ease-in-out'
-		}
-	));
+	this.walk.push(playLabel.animate(keyframe, options));
+	this.walk.push(statCheckboxLabel.animate(keyframe, options));
+	this.walk.push(routeCheckboxLabel.animate(keyframe, options));
 
 }
 
@@ -380,11 +380,34 @@ PathsExplorer.prototype.clearWalk = function () {
 /**
  * Toggle rotues
  */
-PathsExplorer.prototype.routesChange = function (checked) {
+PathsExplorer.prototype.routeChange = function (checked) {
 	if (!this.hasSvgElement()) {
 		return;
 	}
 	const svgElement = this.getSvgElement();
+
+	if (this.walk !== null) {
+		this.removePlayPathArrays(svgElement);
+		this.removeRoutePathArrays(svgElement);
+		this.removeStatPathMaps(svgElement);
+		this.removePathArrays();
+		this.clearWalk();
+
+		// Keep stat if selected
+		if (this.isStat()) {
+			this.showStatPathMaps(svgElement,
+				this.getPathArrays(
+					this.getPathMaps(svgElement, this.graph),
+					this.maxDepth,
+					this.maxVisited,
+					this.pathLimit,
+					this.routeSample,
+					this.playSample,
+					this.duration,
+					this.speed)
+			);
+		}
+	}
 
 	if (!checked) {
 		this.hideRoutePathArrays(svgElement);
@@ -412,6 +435,25 @@ PathsExplorer.prototype.routesChange = function (checked) {
 };
 
 /**
+ * Set max depth
+ */
+PathsExplorer.prototype.setMaxDepth = function (value) {
+	const maxDepthInput = document.getElementById('peMaxDepthInput');
+	maxDepthInput.value = value;
+	this.maxDepth = value;
+};
+
+
+/**
+ * Set max visited
+ */
+PathsExplorer.prototype.setMaxVisited = function (value) {
+	const maxVisitedInput = document.getElementById('peMaxVisitedInput');
+	maxVisitedInput.value = value;
+	this.maxVisited = value;
+};
+
+/**
  * Set route
  */
 PathsExplorer.prototype.setRoute = function (value) {
@@ -430,11 +472,34 @@ PathsExplorer.prototype.isRoute = function () {
 /**
  * Toggle stats
  */
-PathsExplorer.prototype.statsChange = function (checked) {
+PathsExplorer.prototype.statChange = function (checked) {
 	if (!this.hasSvgElement()) {
 		return;
 	}
 	const svgElement = this.getSvgElement();
+
+	if (this.walk !== null) {
+		this.removePlayPathArrays(svgElement);
+		this.removeRoutePathArrays(svgElement);
+		this.removeStatPathMaps(svgElement);
+		this.removePathArrays();
+		this.clearWalk();
+
+		// Kepp route if selected
+		if (this.isRoute()) {
+			this.showRoutePathArrays(svgElement,
+				this.getPathArrays(
+					this.getPathMaps(svgElement, this.graph),
+					this.maxDepth,
+					this.maxVisited,
+					this.pathLimit,
+					this.routeSample,
+					this.playSample,
+					this.duration,
+					this.speed)
+			);
+		}
+	}
 
 	if (!checked) {
 		this.hideStatPathMaps(svgElement);
@@ -573,7 +638,7 @@ PathsExplorer.prototype.openDialog = function () {
 	this.container.appendChild(actions);
 
 	// Stats, routes, max depth, max visited, duration and speed
-	const parameters = this.createParameters(this.statsChange, this.routesChange, this.maxDepthChange, this.maxVisitedChange, this.durationChange, this.speedChange);
+	const parameters = this.createParameters(this.statChange, this.routeChange, this.maxDepthChange, this.maxVisitedChange, this.durationChange, this.speedChange);
 	this.container.appendChild(parameters);
 
 	// Zoom in, out and reset buttons
@@ -597,9 +662,6 @@ PathsExplorer.prototype.openDialog = function () {
 
 	// Light walk
 	this.lightWalkPathMaps(this.createPathMaps(this.graph), this.pathLimit);
-
-	// Initial status displayed for 3 seconds
-	this.setStatus('Ready to play', 3);
 };
 
 /**
@@ -679,7 +741,7 @@ PathsExplorer.prototype.createActions = function (play, stop, close) {
 /**
  * Creates parameters
  */
-PathsExplorer.prototype.createParameters = function (statsChange, routesChange, maxDepthChange, maxVisitedChange, durationChange, speedChange) {
+PathsExplorer.prototype.createParameters = function (statChange, routeChange, maxDepthChange, maxVisitedChange, durationChange, speedChange) {
 	const content = document.createElement('div');
 	content.classList.add('geFormatContent');
 	content.style.position = 'absolute';
@@ -690,8 +752,8 @@ PathsExplorer.prototype.createParameters = function (statsChange, routesChange, 
 	content.appendChild(section);
 
 	const checkBoxEntry = this.createEntry('Checkbox');
-	this.createCheckbox(checkBoxEntry, 'peStatCheckbox', 'Stats', statsChange);
-	this.createCheckbox(checkBoxEntry, 'peRouteCheckbox', 'Routes', routesChange);
+	this.createCheckbox(checkBoxEntry, 'peStatCheckbox', 'Stats', statChange);
+	this.createCheckbox(checkBoxEntry, 'peRouteCheckbox', 'Routes', routeChange);
 	section.appendChild(checkBoxEntry);
 
 	const maxDepthEntry = this.createEntry("Max depth per path");
@@ -1788,6 +1850,10 @@ PathsExplorer.prototype.lightWalkPathMaps = function (pathMaps, pathLimit) {
 				missingNodes = false;
 				// console.debug(pathArrays);
 				console.debug('No cycle fase 1: reach end with depth ' + depth + ' with no missing nodes, light walk ' + Math.round(performance.now() - timing) + 'ms');
+			
+				this.setMaxDepth(depth);
+				this.setMaxVisited(visited); 
+				this.setStatus('Ready to play', 3);
 				return true;
 			} else {
 				// console.warn(pathArrays);
@@ -1813,6 +1879,10 @@ PathsExplorer.prototype.lightWalkPathMaps = function (pathMaps, pathLimit) {
 					depth = index;
 					// console.debug(pathArrays);
 					console.debug('No cycle fase 2: reach end with depth ' + depth + ' with no missing nodes, light walk ' + Math.round(performance.now() - timing) + 'ms');
+					
+					this.setMaxDepth(depth);
+					this.setMaxVisited(visited); 
+					this.setStatus('Ready to play', 3);
 					return true;
 				} else {
 					// console.warn(pathArrays);
@@ -1834,6 +1904,7 @@ PathsExplorer.prototype.lightWalkPathMaps = function (pathMaps, pathLimit) {
 	// TODO: implmement limit fase 4
 	console.warn('Limit fase 4: dont reach end with depth ' + depth + ' and visited 2, light walk ' + Math.round(performance.now() - timing) + 'ms');
 
+	this.setStatus('Try play', 3);
 	return false;
 }
 
@@ -1987,8 +2058,22 @@ PathsExplorer.prototype.createCountMaps = function (pathMaps, pathArrays) {
 /**
  * Remove path arrays
  */
-PathsExplorer.prototype.removePathArrays = function () {
+PathsExplorer.prototype.removePathArrays = function (svgElement) {
 	this.pathArrays = null;
+};
+
+/**
+ * Link path arrays
+ */
+PathsExplorer.prototype.linkPathArrays = function (svgElement) {
+	if (this.pathMaps !== null) {
+		this.linkPathsMaps(svgElement, this.pathMaps);
+	}
+	if (this.pathArrays !== null) {
+		this.createStatPathMaps(this.pathArrays);
+		this.createRoutePathArrays(this.pathMaps, this.pathArrays, this.routeSample);
+		this.createPlayPathArrays(this.pathArrays, this.playSample, this.duration, this.speed);
+	}
 };
 
 /**
@@ -2535,19 +2620,19 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, pathArrays) 
 
 		// Default scale, font size and pan
 		var edgeTextScale = 1;
-		var edgeTextFontSize = 12; 
+		var edgeTextFontSize = 12;
 		var edgeTextPan = 4;
 
 		// Get scale for label geometry
 		const labelGeometryElement = rootElement.querySelector('[data-cell-id="' + node.id + '-label"] g');
-		if (labelGeometryElement) {			
+		if (labelGeometryElement) {
 			const transform = labelGeometryElement.getAttribute('transform');
 			if (transform != null && transform.length > 0) {
 				const match = transform.match(/scale\(\s*([+-]?\d*\.?\d+(?:e[+-]?\d+)?)\s*\)/i);
 				const scale = match ? Number(match[1]) : null;
-				if (scale !==null) {
+				if (scale !== null) {
 					edgeTextScale = scale;
-				} 
+				}
 			}
 		}
 
@@ -2602,19 +2687,19 @@ PathsExplorer.prototype.showRoutePathArrays = function (svgElement, pathArrays) 
 
 		// Default scale, font size and pan
 		var edgeTextScale = 1;
-		var edgeTextFontSize = 12; 
+		var edgeTextFontSize = 12;
 		var edgeTextPan = 4;
 
 		// Get scale for label geometry
 		const labelGeometryElement = rootElement.querySelector('[data-cell-id="' + node.id + '-label"] g');
-		if (labelGeometryElement) {			
+		if (labelGeometryElement) {
 			const transform = labelGeometryElement.getAttribute('transform');
 			if (transform != null && transform.length > 0) {
 				const match = transform.match(/scale\(\s*([+-]?\d*\.?\d+(?:e[+-]?\d+)?)\s*\)/i);
 				const scale = match ? Number(match[1]) : null;
-				if (scale !==null) {
+				if (scale !== null) {
 					edgeTextScale = scale;
-				} 
+				}
 			}
 		}
 

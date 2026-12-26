@@ -58,28 +58,19 @@
         / Route status consistence with legends
         / Adaptative legend, show only neccesary
         / Stroke size relative to edge, in shortest and longest routes
-        / Font size in edge counts
-        - Font size in play circle text
-        - Cycle rename to loop eval
-        - Stat detail on node click
+        / Scale font size in edge counts
+        > Scale play circle
+        ? Cycle rename to loop eval
+        ? Stat detail on node click
     > Light walk
         > Light walk
             / Graph fase, for start and end
-            > No cycle fases
-            - Cycle fases
-            - Limit fases
+            / No cycle fases
+            > Cycle fases
+            ? Limit fases
         - Stat use of count maps
         - Addapt log window to light walk fases 
-        - No cycle fases improvements
-        - Cycle fases improvements
-        - Limit fases inprovements
         - Worker eval
-    - Download SVG
-        - Download button
-        - Generete the SVG for download
-        - Add play, stats and routes on generated SVG
-        - Verify animations on generated SVG
-        - Report on download
     - Drawio integration
         / Play icon on Toolbar.js
         / Move Editor.pathsImage to PathsExplorer.js
@@ -87,11 +78,17 @@
         - Plugin eval 
         - Paths Explorer menu
         - Paths Explorer on simple and minimal themes
+    - Download SVG
+        - Download button
+        - Generete the SVG for download
+        - Add play, stats and routes on generated SVG
+        - Verify animations on generated SVG
+        - Report on download
     - Test cases eval
-        - Test cases whidout starts and ends
-        - Test cases with no cycle
-        - Test cases with cycle
-        - Test cases for limits
+        - Tests whidout starts and ends
+        - Tests with no cycle
+        - Tests with cycle
+        ? Tests for limits
     - Semantic eval
         - Node duration and max visits
         - OR and XOR
